@@ -1,0 +1,70 @@
+"""Tests for the FastAPI surface."""
+
+import pytest
+from core.api.main import create_app
+from core.config import Settings
+from core.loader import load_profile
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+
+
+@pytest.fixture
+def settings() -> Settings:
+    return Settings(agent_basic_auth_user="op", agent_basic_auth_password="secret")
+
+
+@pytest.fixture
+def app(settings: Settings) -> FastAPI:
+    return create_app(load_profile("demo"), settings=settings)
+
+
+async def test_health(app: FastAPI) -> None:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def _auth() -> tuple[str, str]:
+    return ("op", "secret")
+
+
+async def test_chat_requires_auth_when_unconfigured() -> None:
+    app = create_app(load_profile("demo"), settings=Settings())
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post("/chat", json={"session_id": "s", "message": "hola"})
+    assert response.status_code == 503
+
+
+async def test_chat_rejects_invalid_auth(app: FastAPI) -> None:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post(
+            "/chat",
+            json={"session_id": "s", "message": "hola"},
+            auth=("op", "wrong"),
+        )
+    assert response.status_code == 401
+
+
+async def test_chat_price_guard(app: FastAPI) -> None:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post(
+            "/chat",
+            json={"session_id": "api1", "message": "¿cuánto cuesta el curso?"},
+            auth=_auth(),
+        )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["guard"] == "price"
+    assert body["escalated"] is False
+
+
+async def test_chat_human_request_escalates(app: FastAPI) -> None:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post(
+            "/chat",
+            json={"session_id": "api2", "message": "quiero hablar con una persona"},
+            auth=_auth(),
+        )
+    assert response.status_code == 200
+    assert response.json()["escalated"] is True

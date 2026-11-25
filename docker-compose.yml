@@ -1,0 +1,40 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:///./data/agent.db
+      AGENT_BASIC_AUTH_USER: ${AGENT_BASIC_AUTH_USER:-demo}
+      AGENT_BASIC_AUTH_PASSWORD: ${AGENT_BASIC_AUTH_PASSWORD:-demo}
+    volumes:
+      - .:/app
+      - backend-venv:/opt/venv
+      - backend-data:/app/data
+    command: uv run uvicorn core.api.app:app --host 0.0.0.0 --port 8000 --reload
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      AGENT_BACKEND_URL: http://backend:8000
+      AGENT_BASIC_AUTH_USER: ${AGENT_BASIC_AUTH_USER:-demo}
+      AGENT_BASIC_AUTH_PASSWORD: ${AGENT_BASIC_AUTH_PASSWORD:-demo}
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./web:/app
+      - web-node-modules:/app/node_modules
+      - web-next:/app/.next
+    depends_on:
+      - backend
+
+volumes:
+  backend-venv:
+  backend-data:
+  web-node-modules:
+  web-next:
