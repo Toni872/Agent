@@ -59,15 +59,25 @@ async def _run(profile_name: str) -> int:
     checks.append(ok)
     _report("knowledge base has at least 5 passages", ok, f"{len(profile.passages)} found")
 
+    from core.eval_report import eval_report_to_dict, retrieval_report_to_dict, write_json
     from core.knowledge import audit_knowledge_dir
+    from core.retrieval_eval import load_retrieval_golden, run_retrieval_golden
+
     ka = audit_knowledge_dir(Path("profiles") / profile_name / "knowledge")
     k_ok = ka.ok
     checks.append(k_ok)
     err_count = len([i for i in ka.issues if i.severity == "error"])
+    dat_report = {
+        "ok": ka.ok,
+        "approved_ids": list(ka.approved_ids),
+        "drafts": list(ka.drafts),
+        "issues": [{"path": i.path, "reason": i.reason, "severity": i.severity} for i in ka.issues],
+    }
+    write_json(Path("reports") / "dat-audit-report.json", dat_report)
     _report(
         "knowledge DAT audit",
         k_ok,
-        f"approved={len(ka.approved)} drafts={len(ka.drafts)} errors={err_count}",
+        f"approved={len(ka.approved)} drafts={len(ka.drafts)} errors={err_count}; report=reports/dat-audit-report.json",
     )
 
     ok = bool(profile.forbidden_topics)
@@ -86,8 +96,6 @@ async def _run(profile_name: str) -> int:
         checks.append(reply.guard == "price")
         _report("price guard active", checks[-1], f"guard={reply.guard}")
 
-        from core.eval_report import eval_report_to_dict, retrieval_report_to_dict, write_json
-        from core.retrieval_eval import load_retrieval_golden, run_retrieval_golden
 
         dataset = load_eval_dataset(profile_name)
         report = await run_eval(engine, dataset)

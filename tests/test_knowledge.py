@@ -82,3 +82,4 @@ Caducado
     assert len(audit.drafts) == 1
     assert any(i.severity == "warn" and "expired" in i.reason for i in audit.issues)
     assert len(audit.approved) == 1
+    assert audit.approved_ids == ("DAT-E",)

@@ -31,6 +31,7 @@ class KnowledgeAudit:
     approved: tuple[KbPassage, ...]
     issues: tuple[KnowledgeIssue, ...] = field(default_factory=tuple)
     drafts: tuple[str, ...] = field(default_factory=tuple)
+    approved_ids: tuple[str, ...] = field(default_factory=tuple)
 
     @property
     def ok(self) -> bool:
@@ -153,7 +154,12 @@ def audit_knowledge_dir(path: str | Path, *, today: str | None = None) -> Knowle
             contexto=_as_str(data, "contexto"),
         ))
 
-    return KnowledgeAudit(approved=tuple(passages), issues=tuple(issues), drafts=tuple(drafts))
+    return KnowledgeAudit(
+        approved=tuple(passages),
+        issues=tuple(issues),
+        drafts=tuple(drafts),
+        approved_ids=tuple(p.id for p in passages),
+    )
 
 
 def load_knowledge_dir(path: str | Path) -> tuple[KbPassage, ...]:
