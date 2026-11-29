@@ -9,6 +9,7 @@ import asyncio
 import sys
 
 from core.agent import ConversationEngine
+from core.audit_report import build_audit_report
 from core.db import build_engine, create_schema, load_messages
 from core.eval import run_eval
 from core.loader import load_eval_dataset, load_profile
@@ -87,6 +88,13 @@ async def _run(profile_name: str) -> int:
         audit_ok = bool(rows) and all(r.intent and r.action and r.profile == profile_name for r in rows)
         checks.append(audit_ok)
         _report("audit rows persisted with metadata", audit_ok, f"{len(rows)} rows")
+
+        report_data = build_audit_report(rows)
+        assistant_turns_obj = report_data.get("assistant_turns", 0)
+        assistant_turns = assistant_turns_obj if isinstance(assistant_turns_obj, int) else 0
+        report_ok = bool(report_data.get("audit_complete")) and assistant_turns > 0
+        checks.append(report_ok)
+        _report("audit report builds", report_ok, f"assistant_turns={assistant_turns}")
         await db_engine.dispose()
 
     if not all(checks):

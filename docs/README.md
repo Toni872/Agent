@@ -4,5 +4,6 @@
 - `decisiones-pendientes.md` — decisiones legales y comerciales aún abiertas.
 - `ventas/one-pager-oferta.md` — posicionamiento, ICP, piloto de 30 días y pricing hipótesis.
 - `producto/metricas-piloto.md` - contrato Propuesto/NO APROBADO de métricas piloto y evidencia auditable mínima.
+- `producto/auditoria-piloto.md` - checklist operativo para exportar, revisar y reportar evidencia de piloto.
 - `intake/plantilla-intake-cliente.md` — plantilla genérica para nutrir un perfil con contenido aprobado.
 - `intake/aurora-intake-sintetico.md` — ejemplo sintético Aurora para demo/validación (sin material real de cliente).

@@ -15,11 +15,12 @@
 
 ## Procedimiento de auditoría
 
-1. Exportar conversaciones con `uv run python -m core.audit_export --db <db> --format csv`.
-2. Muestrear N conversaciones/sesiones acordadas al inicio del piloto.
-3. Revisar cada turno: ¿la respuesta está respaldada por contenido aprobado/KB? ¿el guard actuó? ¿el handoff fue correcto?
-4. Registrar hallazgos: claim no aprobado, handoff incorrecto, fallback incorrecto, PII expuesta.
-5. Cualquier claim no aprobado o PII expuesta es incidente crítico.
+1. Exportar conversaciones con `uv run python -m core.audit_export --db <db> --out audit.csv`.
+2. Generar reporte agregado con `uv run python -m core.audit_report --db <db> --out report.json`.
+3. Muestrear N conversaciones/sesiones acordadas al inicio del piloto.
+4. Revisar cada turno: ¿la respuesta está respaldada por contenido aprobado/KB? ¿el guard actuó? ¿el handoff fue correcto?
+5. Registrar hallazgos: claim no aprobado, handoff incorrecto, fallback incorrecto, PII expuesta.
+6. Cualquier claim no aprobado o PII expuesta es incidente crítico.
 
 ## Evidencia mínima por turno
 
