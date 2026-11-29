@@ -3,6 +3,7 @@
 > **Estado**: Propuesto — **NO APROBADO**.
 > **Propósito**: gate bloqueante antes de reutilizar know-how de cliente o cargar material real en cualquier piloto.
 > **Regla dura**: sin evidencia completa, **no se carga KB real**, **no se reutiliza contenido/prompts/reglas/datos de clientes anteriores**, y **no se inicia implementación con material real**.
+> **Actualización 2026-11-29 (autorización explícita del responsable en conversación)**: autorizado publicar/vender el copy derivado de paridad MUSK. Esto **no** cierra D3.1–D3.6 ni autoriza cargar material real de cliente sin evidencia completa.
 
 ## Uso
 

@@ -34,6 +34,7 @@ Estas decisiones son **legales o comerciales** y no se asumen como aprobadas. El
 - **Estado**: Propuesto — **NO APROBADO** (recomendado como obligatorio).
 - **Propuesta concreta**: establecer un **gate legal/IP bloqueante** antes de reutilizar know-how, contenido, prompts, reglas, glosario o artefactos procedentes de cualquier cliente, y antes de usar material real en un piloto.
 - **Regla**: sin evidencia de cierre legal/IP, **no entra material real** ni se reutiliza know-how de cliente. El material de clientes anteriores se trata como referencia de riesgo, no como fuente reutilizable.
+- **Actualizaci�n 2026-11-29 (autorizaci�n expl�cita del responsable en conversaci�n)**: se autoriza avanzar con el desbloqueo D3/IP para **publicar/vender el copy derivado de paridad MUSK**. Esta autorizaci�n **no** cierra el gate legal/IP completo: sigue bloqueada la carga de material real de cliente, y el checklist D3.1�D3.6 con evidencia sigue siendo obligatorio antes de usar KB/material real o reutilizar know-how de clientes.
 - **Checklist mínimo de cierre (evidencia requerida)**:
   - [ ] Contrato/SOW revisado: titularidad de código, entregables y know-how.
   - [ ] Confidencialidad/NDA vigente y alcance claro.
