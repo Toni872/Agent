@@ -81,7 +81,8 @@ HANDOFF_TRIGGERS: dict[str, Pattern[str]] = {
         r"\b(?:problemas? economicos?|situacion economica|no tengo dinero|sin dinero|"
         r"no puedo pagar|no me llega|no puedo permitirmelo|sin trabajo|perdi (?:mi )?empleo|"
         r"en paro|desemplead[oa]|enfermedad|salud mental|ansiedad|depresion|"
-        r"deprimid[oa]|problemas? emocionales?|desbordad[oa]|problemas? de salud|abogado|legal|juicio|denuncia|deudas?|embargo)\b"
+        r"deprimid[oa]|problemas? emocionales?|desbordad[oa]|problemas? de salud|"
+        r"abogado|legal|juicio|denuncia|deudas?|embargo)\b"
     ),
 }
 
@@ -92,7 +93,8 @@ ESCALATION_TRIGGERS = {
 
 ANSWER_TRIGGERS: dict[str, Pattern[str]] = {
     "affirmative": _rx(
-        r"\b(?:si|sip|claro|vale|ok|okey|perfecto|genial|de acuerdo|por supuesto|desde luego|afirmativo|cuenta con ello)\b$"
+        r"\b(?:si|sip|claro|vale|ok|okey|perfecto|genial|de acuerdo|por supuesto|desde luego|"
+        r"afirmativo|cuenta con ello)\b$"
     ),
     "negative": _rx(
         r"\b(?:no|nop|paso|nada|mejor no|ahora no|prefiero que no|prefiero no|de momento no|por ahora no|no gracias)\b$"

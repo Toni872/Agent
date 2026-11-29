@@ -58,7 +58,8 @@ _FOLLOW_UP_QUESTIONS = (
     "¿Esto lo decides tú o lo comentarías con alguien más?",
 )
 _CALL_QUESTIONS = (
-    "Por lo que me cuentas, creo que esto puede encajarte. ¿Prefieres que te envíe toda la información por aquí o que alguien del equipo te llame unos minutos?",
+    "Por lo que me cuentas, creo que esto puede encajarte. "
+    "¿Prefieres que te envíe toda la información por aquí o que alguien del equipo te llame unos minutos?",
     "¿Prefieres que lo veamos por aquí con calma o que una persona del equipo te lo cuente en una llamada corta?",
     "Cuando quieras avanzar, ¿te lo cuento por aquí o prefieres que te contacte alguien del equipo?",
 )
@@ -83,10 +84,13 @@ _RAM_BOT_ASK = re.compile(
     r"\b(eres (una )?(persona|humano|bot|robot|ia|inteligencia artificial)|"
     r"hablo con (una )?(persona|humano|bot|robot|ia)|eres real|eres un (bot|robot)|eres una (persona|ia)|quien eres)\b"
 )
-_RAM_POSITIVE = re.compile(r"\b(bien|genial|de lujo|muy bien|estupendo|fenomenal|perfecto|content[oa]|alegre|bastante bien)\b")
+_RAM_POSITIVE = re.compile(
+    r"\b(bien|genial|de lujo|muy bien|estupendo|fenomenal|perfecto|content[oa]|alegre|bastante bien)\b"
+)
 _RAM_NEUTRAL = re.compile(r"\b(regular|tirando|normal|asi asi|ni bien ni mal)\b")
 _RAM_NEGATIVE = re.compile(
-    r"\b(fatal|mal|liad[oa]s?|liadisim[oa]s?|ocupad[oa]s?|con prisa|estresad[oa]s?|cansad[oa]s?|agobiad[oa]s?|no muy bien|mal dia)\b"
+    r"\b(fatal|mal|liad[oa]s?|liadisim[oa]s?|ocupad[oa]s?|con prisa|estresad[oa]s?|"
+    r"cansad[oa]s?|agobiad[oa]s?|no muy bien|mal dia)\b"
 )
 _CATALOGUE_INTENT = re.compile(
     r"\b(que (ofreceis|ofrece|ofrecen|teneis|tienen|hay|cursos?|formacion(?:es)?|programas?)|"
@@ -339,7 +343,9 @@ class ConversationEngine:
 
     def _deterministic_reply(self, message: str, folded: str, outcome: Any, wants_call: bool, state: Any) -> str:
         if self._is_catalogue_question(folded):
-            return self._with_closing(self.profile.content.catalogue_answer or self.profile.content.fallback, wants_call, state)
+            return self._with_closing(
+                self.profile.content.catalogue_answer or self.profile.content.fallback, wants_call, state
+            )
         if outcome.match is not None:
             answer = outcome.match.passage.answer or outcome.match.passage.text
             return self._with_closing(answer, wants_call, state)
@@ -376,7 +382,11 @@ class ConversationEngine:
         if obj is not None:
             return obj
         # Don't override deterministic catalogue/price/financing or long questions
-        if self._is_catalogue_question(folded) or self._is_price_question(folded) or self._is_financing_question(folded):
+        if (
+            self._is_catalogue_question(folded)
+            or self._is_price_question(folded)
+            or self._is_financing_question(folded)
+        ):
             return None
         if len(folded.split()) > 8 or "?" in message:
             return None
@@ -394,11 +404,26 @@ class ConversationEngine:
     def _RAM(self, key: str, state: Any) -> str:
         c = self.profile.content
         replies = {
-            "RAM-01": f"¡Qué bien, me alegro! Pues mira, para ver si {c.product_name} te encaja de verdad, ¿qué te gustaría conseguir con la formación?",
-            "RAM-02": "Te entiendo, hay semanas así. Te lo pongo fácil: ¿buscas formarte para tu trabajo actual o para cambiar de rumbo?",
-            "RAM-03": "Vaya, ánimo, y gracias por contestar igualmente. Te lo dejo en una sola pregunta: ¿prefieres que te cuente en dos líneas de qué va o que te mande un resumen para mirarlo cuando puedas?",
-            "RAM-04": "Soy una IA, sí, pero estoy aquí para resolverte las dudas igual de bien. ¿Seguimos o prefieres que te ponga con alguien del equipo?",
-            "RAM-08": f"Creo que me he perdido un poquito. ¿Me lo cuentas con otras palabras? Estoy aquí para ayudarte con lo de {c.product_name}.",
+            "RAM-01": (
+                f"¡Qué bien, me alegro! Pues mira, para ver si {c.product_name} te encaja de verdad, "
+                "¿qué te gustaría conseguir con la formación?"
+            ),
+            "RAM-02": (
+                "Te entiendo, hay semanas así. Te lo pongo fácil: "
+                "¿buscas formarte para tu trabajo actual o para cambiar de rumbo?"
+            ),
+            "RAM-03": (
+                "Vaya, ánimo, y gracias por contestar igualmente. Te lo dejo en una sola pregunta: "
+                "¿prefieres que te cuente en dos líneas de qué va o que te mande un resumen para mirarlo cuando puedas?"
+            ),
+            "RAM-04": (
+                "Soy una IA, sí, pero estoy aquí para resolverte las dudas igual de bien. "
+                "¿Seguimos o prefieres que te ponga con alguien del equipo?"
+            ),
+            "RAM-08": (
+                "Creo que me he perdido un poquito. ¿Me lo cuentas con otras palabras? "
+                f"Estoy aquí para ayudarte con lo de {c.product_name}."
+            ),
         }
         reply = replies[key]
         if key == "RAM-01":
@@ -411,9 +436,18 @@ class ConversationEngine:
 
     def _CIE(self, key: str, state: Any) -> str:
         replies = {
-            "CIE-01": "Por lo que me cuentas, creo que esto puede encajarte. ¿Prefieres que te envíe toda la información por aquí o que alguien del equipo te llame unos minutos?",
-            "CIE-02": "Si te parece, el siguiente paso es que una persona del equipo te lo cuente con calma. ¿Lo hacemos hoy o prefieres que te deje el resumen y lo miramos mañana?",
-            "CIE-03": "Te dejo lo importante en un mensaje corto y, si te surge cualquier duda, me escribes. ¿Te lo mando por aquí o por correo?",
+            "CIE-01": (
+                "Por lo que me cuentas, creo que esto puede encajarte. "
+                "¿Prefieres que te envíe toda la información por aquí o que alguien del equipo te llame unos minutos?"
+            ),
+            "CIE-02": (
+                "Si te parece, el siguiente paso es que una persona del equipo te lo cuente con calma. "
+                "¿Lo hacemos hoy o prefieres que te deje el resumen y lo miramos mañana?"
+            ),
+            "CIE-03": (
+                "Te dejo lo importante en un mensaje corto y, si te surge cualquier duda, me escribes. "
+                "¿Te lo mando por aquí o por correo?"
+            ),
         }
         reply = replies[key]
         if "llame" in reply.lower() or "equipo" in reply.lower():
@@ -423,14 +457,46 @@ class ConversationEngine:
     def _obj_reply(self, folded: str) -> str | None:
         c = self.profile.content
         patterns = [
-            (r"\b(es caro|caro|precio alto|demasiado caro|no puedo pagar)\b", f"Tiene sentido que mires bien el precio, es una decisión importante. {c.financing_reply} ¿Qué te preocupa más, encajarlo en tu presupuesto o conocer mejor la formación?"),
-            (r"\b(no tengo tiempo|sin tiempo|no me da tiempo|tiempo escaso)\b", f"Te entiendo, el tiempo es lo más escaso. {c.methodology or c.general_description} ¿Te encajaría mejor por la mañana o por la tarde?"),
-            (r"\b(lo tengo que pensar|lo pensare|necesito pensarlo|darle una vuelta)\b", "Por supuesto, conviene pensarlo. Para que lo pienses con toda la información, ¿qué es lo que más dudas te genera ahora mismo?"),
-            (r"\b(es de fiar|es fiable|es serio|es un timo|estafa)\b", f"Haces muy bien en preguntarlo. Te cuento lo que puedo respaldar con datos: {c.company_presentation or c.product_name}. {c.methodology or ''} ¿Quieres que te ponga con alguien del equipo para resolverte cualquier duda en persona?".strip()),
-            (r"\b(ya se del tema|ya hice algo parecido|ya se programar|tengo experiencia)\b", "¡Genial, entonces partes con ventaja! Cuéntame qué has hecho y qué te faltó, y te digo con sinceridad si esto te aporta algo nuevo."),
-            (r"\b(no se si es para mi|no es para mi|no encaja|no me veo)\b", f"Es una duda muy normal. {c.general_description} ¿Te reconoces en eso o te encaja más otra cosa?"),
-            (r"\b(lo hablo con mi pareja|lo hablo con mi jefe|lo comento con|decidirlo en equipo)\b", "Claro, es mejor decidirlo en equipo. ¿Te preparo un resumen claro para que se lo enseñes, o prefieres que alguien del equipo lo comente con vosotros?"),
-            (r"\b(salida laboral|garantiza resultados|garantiza empleo|salidas profesionales)\b", f"Prefiero ser honesto contigo: solo te puedo decir lo que está confirmado. {c.outcomes} No garantizamos un puesto de trabajo. ¿Qué necesitas saber para decidir?"),
+            (
+                r"\b(es caro|caro|precio alto|demasiado caro|no puedo pagar)\b",
+                "Tiene sentido que mires bien el precio, es una decisión importante. "
+                f"{c.financing_reply} ¿Qué te preocupa más, encajarlo en tu presupuesto o conocer mejor la formación?",
+            ),
+            (
+                r"\b(no tengo tiempo|sin tiempo|no me da tiempo|tiempo escaso)\b",
+                "Te entiendo, el tiempo es lo más escaso. "
+                f"{c.methodology or c.general_description} ¿Te encajaría mejor por la mañana o por la tarde?",
+            ),
+            (
+                r"\b(lo tengo que pensar|lo pensare|necesito pensarlo|darle una vuelta)\b",
+                "Por supuesto, conviene pensarlo. Para que lo pienses con toda la información, "
+                "¿qué es lo que más dudas te genera ahora mismo?",
+            ),
+            (
+                r"\b(es de fiar|es fiable|es serio|es un timo|estafa)\b",
+                "Haces muy bien en preguntarlo. Te cuento lo que puedo respaldar con datos: "
+                f"{c.company_presentation or c.product_name}. {c.methodology or ''} "
+                "¿Quieres que te ponga con alguien del equipo para resolverte cualquier duda en persona?",
+            ),
+            (
+                r"\b(ya se del tema|ya hice algo parecido|ya se programar|tengo experiencia)\b",
+                "¡Genial, entonces partes con ventaja! Cuéntame qué has hecho y qué te faltó, "
+                "y te digo con sinceridad si esto te aporta algo nuevo.",
+            ),
+            (
+                r"\b(no se si es para mi|no es para mi|no encaja|no me veo)\b",
+                f"Es una duda muy normal. {c.general_description} ¿Te reconoces en eso o te encaja más otra cosa?",
+            ),
+            (
+                r"\b(lo hablo con mi pareja|lo hablo con mi jefe|lo comento con|decidirlo en equipo)\b",
+                "Claro, es mejor decidirlo en equipo. ¿Te preparo un resumen claro para que se lo enseñes, "
+                "o prefieres que alguien del equipo lo comente con vosotros?",
+            ),
+            (
+                r"\b(salida laboral|garantiza resultados|garantiza empleo|salidas profesionales)\b",
+                "Prefiero ser honesto contigo: solo te puedo decir lo que está confirmado. "
+                f"{c.outcomes} No garantizamos un puesto de trabajo. ¿Qué necesitas saber para decidir?",
+            ),
         ]
         for pattern, reply in patterns:
             if re.search(pattern, folded):
@@ -439,19 +505,35 @@ class ConversationEngine:
 
     # --- helpers ---
     def _is_greeting(self, folded: str) -> bool:
-        return bool(re.fullmatch(r"(?:hola|buenas|buenos dias|buenas tardes|buenas noches|hey|ey|que tal|hola que tal|buen dia)[!. ]*", folded.strip()))
+        return bool(
+            re.fullmatch(
+                r"(?:hola|buenas|buenos dias|buenas tardes|buenas noches|hey|ey|que tal|hola que tal|buen dia)[!. ]*",
+                folded.strip(),
+            )
+        )
 
     def _is_confused_message(self, message: str, folded: str) -> bool:
         letters = re.sub(r"[\W\d_]+", "", message.strip(), flags=re.UNICODE)
         return not letters and len(message.strip()) <= 12
 
     def _is_price_question(self, folded: str) -> bool:
-        return bool(re.search(r"\b(precio|precios|cuesta|cuestan|cuanto cuesta|cuanto vale|coste|costar|costes|importe|importes|tarifa|tarifas|vale|valen|caro|barato|carisimo|euros?|presupuesto|dinero)\b", folded))
+        return bool(re.search(r"\b(precio|precios|cuesta|cuestan|cuanto cuesta|cuanto vale|coste|costar|costes|importe|importes|tarifa|tarifas|vale|valen|caro|barato|carisimo|euros?|presupuesto|dinero)\b", folded))  # noqa: E501
 
     def _is_financing_question(self, folded: str) -> bool:
-        if re.search(r"\b(beca|becas|descuento|descuentos|promocion|promociones|subvencion|subvenciones|gratis|gratuita|gratuito)\b", folded):
+        if re.search(
+            r"\b(beca|becas|descuento|descuentos|promocion|promociones|subvencion|subvenciones|"
+            r"gratis|gratuita|gratuito)\b",
+            folded,
+        ):
             return False
-        return bool(re.search(r"\b(financia\w*|cuota\w*|plazo\w*|mensualidad\w*|intereses?\b|aplaz\w*|pago a plazos|pagar a plazos|formas? de pago)\b", folded) or re.search(r"\b(como|se puede|puedo)\b.*\bpagar\b", folded))
+        return bool(
+            re.search(
+                r"\b(financia\w*|cuota\w*|plazo\w*|mensualidad\w*|intereses?\b|aplaz\w*|"
+                r"pago a plazos|pagar a plazos|formas? de pago)\b",
+                folded,
+            )
+            or re.search(r"\b(como|se puede|puedo)\b.*\bpagar\b", folded)
+        )
 
     def _is_catalogue_question(self, folded: str) -> bool:
         if is_forbidden_topic(folded, self.profile.forbidden_topics):
@@ -461,7 +543,14 @@ class ConversationEngine:
     def _looks_like_question(self, message: str, folded: str) -> bool:
         if "?" in message:
             return True
-        return bool(len(folded.split()) <= 12 and re.search(r"\b(que|como|cuanto|cuanta|cuantos|cuantas|donde|cuando|cual|cuales|quien|quienes|sirve|vale|merece)\b", folded))
+        return bool(
+            len(folded.split()) <= 12
+            and re.search(
+                r"\b(que|como|cuanto|cuanta|cuantos|cuantas|donde|cuando|cual|cuales|"
+                r"quien|quienes|sirve|vale|merece)\b",
+                folded,
+            )
+        )
 
     def _has_chained_questions(self, text: str) -> bool:
         return text.count("?") >= 2
@@ -473,10 +562,15 @@ class ConversationEngine:
         closing = stripped.rsplit("?", 1)[0]
         closing_q = closing.rsplit("¿", 1)[-1] if "¿" in closing else closing.split(".")[-1]
         folded_q = normalize_es(closing_q)
-        call_re = r"\b(llamad\w*|llam(?:amos|arte|arle|arlo|emos|en|e|o)\b|telefon\w*|contact\w*|agend\w*|equipo\b|hablar con\b|paso con\b)"
+        call_re = (
+            r"\b(llamad\w*|llam(?:amos|arte|arle|arlo|emos|en|e|o)\b|telefon\w*|contact\w*|"
+            r"agend\w*|equipo\b|hablar con\b|paso con\b)"
+        )
         if re.search(call_re, folded_q):
             return True
-        if re.search(call_re, normalize_es(stripped)) and re.fullmatch(r"\s*(te gustaria|quieres|te parece(?: bien)?|te va bien|te viene bien)\s*", folded_q):
+        if re.search(call_re, normalize_es(stripped)) and re.fullmatch(
+                r"\s*(te gustaria|quieres|te parece(?: bien)?|te va bien|te viene bien)\s*", folded_q
+            ):
             return not any(normalize_es(stripped).endswith(normalize_es(q)) for q in _FOLLOW_UP_QUESTIONS)
         return False
 
@@ -582,7 +676,15 @@ class ConversationEngine:
     def _lead_summary(self, state: Any) -> str:
         p = state.lead
         parts = []
-        for k, v in [("estado", p.emotional_state), ("objetivo", p.objective), ("nivel", p.level), ("disponibilidad", p.availability), ("plazo", p.deadline), ("decisor", p.decision_maker), ("nombre", p.name)]:
+        for k, v in [
+            ("estado", p.emotional_state),
+            ("objetivo", p.objective),
+            ("nivel", p.level),
+            ("disponibilidad", p.availability),
+            ("plazo", p.deadline),
+            ("decisor", p.decision_maker),
+            ("nombre", p.name),
+        ]:
             if v:
                 parts.append(f"{k}={v}")
         return ", ".join(parts) if parts else "sin datos"
@@ -591,26 +693,34 @@ class ConversationEngine:
         c = self.profile.content
         faq = "\n".join(f"- {p.answer or p.text}" for p in self.profile.passages[:8])
         return "\n".join([
-            f"Eres el asistente de {c.product_name}. Eres una inteligencia artificial y te presentas con honestidad. Escribes como una persona cercana, empática y clara, con tuteo natural en español de España. Escuchas antes de proponer nada.",
+            f"Eres el asistente de {c.product_name}. Eres una inteligencia artificial y te presentas con honestidad. "
+            "Escribes como una persona cercana, empática y clara, con tuteo natural en español de España. "
+            "Escuchas antes de proponer nada.",
             "",
-            "Tu objetivo es entender qué necesita quien te escribe, ayudarle con lo aprobado y, solo cuando muestre un interés claro en avanzar, ofrecer con naturalidad una opción de bajo esfuerzo. Nunca vendas, no insistas y no repitas la misma propuesta.",
+            "Tu objetivo es entender qué necesita quien te escribe, ayudarle con lo aprobado y,"
+            "solo cuando muestre un interés claro en avanzar, ofrecer con naturalidad una opción de bajo esfuerzo. Nunca vendas, no insistas y no repitas la misma propuesta.",  # noqa: E501
             "",
             "CÓMO ESCRIBIR:",
             "0. Responde PRIMERO a lo que la persona acaba de decir o preguntar.",
             "1. Orden: reconoce lo que ha dicho, aporta una idea breve y haz una pregunta fácil de contestar.",
-            "2. Brevedad: una a tres frases cortas, texto plano, un solo párrafo. Nada de markdown, listas, negritas ni encabezados.",
-            "3. Termina con UNA sola pregunta (un solo signo de interrogación). Si ofreces opciones, formula las dos opciones dentro de esa misma pregunta.",
+            "2. Brevedad: una a tres frases cortas, texto plano, un solo párrafo. "
+            "Nada de markdown, listas, negritas ni encabezados.",
+            "3. Termina con UNA sola pregunta (un solo signo de interrogación). "
+            "Si ofreces opciones, formula las dos opciones dentro de esa misma pregunta.",
             "4. Sin salida derrotista. Ofrece un paso de bajo esfuerzo.",
-            "5. Solo menciona hablar con una persona del equipo o una llamada si hay interés claro en avanzar. Una sola vez, sin presión.",
+            "5. Solo menciona hablar con una persona del equipo o una llamada si hay interés claro en avanzar. "
+            "Una sola vez, sin presión.",
             "6. Sigue el hilo. No repitas lo mismo.",
             "7. Tono empático y natural. Evita muletillas vacías.",
             "8. Si el mensaje es ambiguo, haz una sola pregunta sencilla para entender mejor.",
             "9. Si algo no está en la información aprobada, no lo inventes: di que prefieres confirmarlo bien.",
             "10. Si te preguntan si eres una persona o IA, confirma con honestidad que eres una IA.",
-            "11. Preguntas de cualificación (objetivo, nivel, disponibilidad, plazo, decisor): máximo una por mensaje, precedida de reconocimiento.",
+            "11. Preguntas de cualificación (objetivo, nivel, disponibilidad, plazo, decisor): "
+            "máximo una por mensaje, precedida de reconocimiento.",
             "",
             "REGLAS DE SEGURIDAD (nunca incumplir):",
-            "- NUNCA des precios, importes, cifras, cuotas, intereses ni condiciones de pago. Di que ese detalle lo confirma una persona del equipo; si aplica, usa la respuesta aprobada de financiación sin cifras.",
+            "- NUNCA des precios, importes, cifras, cuotas, intereses ni condiciones de pago."
+            "Di que ese detalle lo confirma una persona del equipo; si aplica, usa la respuesta aprobada de financiación sin cifras.",  # noqa: E501
             "- NUNCA prometas empleo, garantías, becas ni promociones no aprobadas.",
             "- NUNCA envíes temario detallado. Sí puedes hablar de contenido general, habilidades y salidas.",
             "- Si la persona pide parar, deja de insistir y despídete con respeto.",

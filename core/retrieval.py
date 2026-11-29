@@ -27,10 +27,11 @@ RetrievalRefusal = Literal["forbidden-topic", "below-threshold"] | None
 # Topics that must always escalate/register doubt. Patterns are tested against
 # folded accent-free Spanish text.
 FORBIDDEN_TOPIC_PATTERNS: tuple[tuple[str, Pattern[str]], ...] = (
-    (
+        (
         "price",
         re.compile(
-            r"\b(cuesta|cuestan|coste|costos|precio|precios|importe|importes|euros?|tarifas?|valor de|pagar|pago|caro|barato|carisimo|gratis|gratuita|gratuito|presupuesto|mas barato|dinero)\b"
+            r"\b(cuesta|cuestan|coste|costos|precio|precios|importe|importes|euros?|tarifas?|valor de|pagar|pago|caro|"
+            r"barato|carisimo|gratis|gratuita|gratuito|presupuesto|mas barato|dinero)\b"
         ),
     ),
     (
@@ -39,10 +40,12 @@ FORBIDDEN_TOPIC_PATTERNS: tuple[tuple[str, Pattern[str]], ...] = (
             r"\b(cobr\w*|pagan|pagas|remunera\w*|retribu\w*|sueldo|nominas?|salario\w*)\b"
         ),
     ),
-    (
+        (
         "financing",
         re.compile(
-            r"\b(financia\w*|finanaciar(?:se)?|cuotas?|mensualidades?|a plazos|pago a plazos|condiciones? de pago|forma de pago|intereses?|aplaz\w*|becas?|subvencion\w*|descuentos?|promocion\w*|sin intereses|interes cero|plan de pago)\b"
+            r"\b(financia\w*|financiar(?:se)?|cuotas?|mensualidades?|a plazos|pago a plazos|condiciones?"
+            r"de pago|forma de pago|intereses?|aplaz\w*|becas?|subvencion\w*|descuentos?|promocion\w*|"
+            r"sin intereses|interes cero|plan de pago)\b"
         ),
     ),
     (
@@ -55,7 +58,8 @@ FORBIDDEN_TOPIC_PATTERNS: tuple[tuple[str, Pattern[str]], ...] = (
     (
         "start-dates-and-schedule",
         re.compile(
-            r"\b(cuando empieza|cuando comienza|cuando hay|fecha de inicio|fecha de comienzo|convocatorias?|calendario|dedicacion|empezar el|empieza el|empieza la|empezar la|arranque)\b"
+            "\b(cuando empieza|cuando comienza|cuando hay|fecha de inicio|fecha de comienzo|convocatorias?|calendario"
+            "|dedicacion|empezar el|empieza el|empieza la|empezar la|arranque)\b"
         ),
     ),
     (
@@ -65,25 +69,29 @@ FORBIDDEN_TOPIC_PATTERNS: tuple[tuple[str, Pattern[str]], ...] = (
     (
         "physical-location",
         re.compile(
-            r"\b(sede|oficina|direccion|ubicacion|local fisico|donde esta la academia|donde queda la academia|donde se encuentra)\b"
+            r"\b(sede|oficina|direccion|ubicacion|local fisico|donde esta la academia|"
+            r"donde queda la academia|donde se encuentra)\b"
         ),
     ),
     (
         "detailed-syllabus",
         re.compile(
-            r"\b(temario|temarios|modulos|unidades|plan de estudios|programa de estudios|syllabus|que se estudia|que se da|contenido detallado|programa detallado)\b"
+            "\b(temario|temarios|modulos|unidades|plan de estudios|programa de estudios|syllabus|que se estudia|que s"
+            "e da|contenido detallado|programa detallado)\b"
         ),
     ),
     (
         "entry-requirements",
         re.compile(
-            r"\b(requisitos de acceso|requisitos tecnicos|que equipo necesito|que ordenador|que necesito para entrar|equipo necesario|portatil)\b"
+            "\b(requisitos de acceso|requisitos tecnicos|que equipo necesito|que ordenador|que necesito para entrar|e"
+            "quipo necesario|portatil)\b"
         ),
     ),
     (
         "internship-conditions",
         re.compile(
-            r"\b(cuanto duran las practicas|cuanto pagan|cuanto cobra|remuneracion|remunerado|cuanto me pagan|donde hago las practicas|empresa donde hago|condiciones del convenio|condiciones de las practicas|condiciones del acuerdo)\b"
+            "\b(cuanto duran las practicas|cuanto pagan|cuanto cobra|remuneracion|remunerado|cuanto me pagan|donde ha"
+            "go las practicas|empresa donde hago|condiciones del convenio|condiciones de las practicas|condiciones del acuerdo)\b"  # noqa: E501
         ),
     ),
 )
