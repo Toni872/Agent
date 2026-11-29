@@ -17,7 +17,7 @@ def create_app(profile: Profile, settings: Settings | None = None) -> FastAPI:
     resolved = settings or get_settings()
     db_engine = build_engine(resolved)
     session_store = SqliteSessionStore(db_engine)
-    engine = ConversationEngine(profile, store=session_store)
+    engine = ConversationEngine(profile, store=session_store, settings=resolved)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -34,8 +34,9 @@ def create_app(profile: Profile, settings: Settings | None = None) -> FastAPI:
     app.state.db_engine = db_engine
     app.state.session_store = session_store
 
-    from core.api.routers import chat, health
+    from core.api.routers import chat, health, metrics
 
     app.include_router(health.router)
     app.include_router(chat.router)
+    app.include_router(metrics.router)
     return app

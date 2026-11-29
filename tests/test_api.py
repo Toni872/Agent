@@ -74,3 +74,17 @@ async def test_chat_human_request_escalates(app: FastAPI) -> None:
             )
     assert response.status_code == 200
     assert response.json()["escalated"] is True
+
+
+async def test_metrics_requires_auth_and_reports(app: FastAPI) -> None:
+    async with app.router.lifespan_context(app):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            r_unauth = await client.get("/metrics")
+            assert r_unauth.status_code == 401
+            await client.post("/chat", json={"session_id": "m1", "message": "hola"}, auth=_auth())
+            resp = await client.get("/metrics", auth=_auth())
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["assistant_turns"] >= 1
+    assert "cost_usd" in body
+    assert "alerts" in body

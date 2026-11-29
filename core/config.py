@@ -42,6 +42,14 @@ class Settings(BaseSettings):
     agent_retention_days: int = 90
     agent_encryption_key: str | None = None
 
+    # Pilot operability / budget guardrails (fail-closed/alerting support).
+    agent_max_cost_per_conversation_usd: float = 0.0  # 0 = disabled
+    agent_max_input_tokens_per_conversation: int = 0  # 0 = disabled
+    agent_max_output_tokens_per_conversation: int = 0  # 0 = disabled
+    agent_alert_latency_ms_p95: int = 3000
+    agent_alert_error_rate: float = 0.2
+    agent_alert_doubt_rate: float = 0.3
+
     # Product surface.
     agent_public_demo: bool = False
     agent_domain: str = "localhost"

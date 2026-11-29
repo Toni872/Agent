@@ -56,6 +56,9 @@ def _row_dict(row: MessageRow) -> dict[str, object]:
         "stopped": row.stopped,
         "retrieved_ids": row.retrieved_ids,
         "latency_ms": row.latency_ms,
+        "input_tokens": row.input_tokens,
+        "output_tokens": row.output_tokens,
+        "cost_usd": row.cost_usd,
         "profile": row.profile,
     }
 

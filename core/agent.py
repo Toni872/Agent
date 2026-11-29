@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from core.config import Settings, get_settings
 from core.llm import LLMClient, NoopLLM
 from core.profile import Profile
 from core.redaction import redact
@@ -112,6 +113,9 @@ class AgentReply:
     doubt_registered: bool = False
     intent: str = "conversation"
     action: str = "none"
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: float = 0.0
 
 
 class ConversationEngine:
@@ -123,8 +127,10 @@ class ConversationEngine:
         *,
         store: SessionStore | None = None,
         llm: LLMClient | None = None,
+        settings: Settings | None = None,
     ) -> None:
         self.profile = profile
+        self.settings = settings or get_settings()
         self.store: SessionStore = store or InMemorySessionStore()
         self.index = HybridIndex(profile.passages)
         self._turn_started: float | None = None
@@ -294,7 +300,7 @@ class ConversationEngine:
             return r
 
         try:
-            raw = await self._complete_llm(message, ranked, state)
+            raw, in_tok, out_tok, cost = await self._complete_llm(message, ranked, state)
         except Exception:
             logger.exception("llm_failed_fallback")
             reply = self._deterministic_reply(message, folded, outcome, wants_call, state)
@@ -303,6 +309,9 @@ class ConversationEngine:
             self._mark_call(r.text, state)
             return r
 
+        state.total_input_tokens += in_tok
+        state.total_output_tokens += out_tok
+        state.total_cost_usd += cost
         raw = self._clean_reply(raw)
         if not raw:
             reply = self._deterministic_reply(message, folded, outcome, wants_call, state)
@@ -329,11 +338,17 @@ class ConversationEngine:
                 if not g2.ok:
                     reply = self.profile.content.fallback
                     guard_name = "output"
+        budget_guard = self._budget_guard(state)
+        if budget_guard is not None:
+            guard_name = guard_name or budget_guard
         r = AgentReply(
             text=reply,
             retrieved_ids=tuple(h.passage.id for h in ranked),
             guard=guard_name,
             doubt_registered=doubt_registered,
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            cost_usd=cost,
         )
         await self._record(session_id, message, r)
         self._mark_call(r.text, state)
@@ -352,7 +367,7 @@ class ConversationEngine:
             reply = self._collapse_to_question(reply, self._next_follow_up(state))
         return reply
 
-    async def _complete_llm(self, message: str, ranked: list[RetrievalHit], state: Any) -> str:
+    async def _complete_llm(self, message: str, ranked: list[RetrievalHit], state: Any) -> tuple[str, int, int, float]:
         passages = "\n".join(f"- {(hit.passage.answer or hit.passage.text)}" for hit in ranked) or "(ninguno)"
         history_lines = []
         for turn in state.turns[-_HISTORY_WINDOW:]:
@@ -366,7 +381,7 @@ class ConversationEngine:
             f"Mensaje actual: {redact(message)}"
         )
         result = await self.llm.complete(self._system_prompt, redact(message), context)
-        return result.text
+        return result.text, int(result.input_tokens), int(result.output_tokens), float(result.cost)
 
     def _deterministic_reply(self, message: str, folded: str, outcome: Any, wants_call: bool, state: Any) -> str:
         if self._is_catalogue_question(folded):
@@ -798,6 +813,9 @@ class ConversationEngine:
         resolved_retrieved = tuple(retrieved_ids or ())
         resolved_latency = latency_ms if latency_ms is not None else self._latency_ms()
         resolved_profile = self.profile.name
+        input_tokens = reply.input_tokens if isinstance(reply, AgentReply) else 0
+        output_tokens = reply.output_tokens if isinstance(reply, AgentReply) else 0
+        cost_usd = reply.cost_usd if isinstance(reply, AgentReply) else 0.0
         for role, content in (("user", redact(user_text)), ("assistant", reply_text)):
             await self.store.add_turn(
                 session_id,
@@ -811,6 +829,9 @@ class ConversationEngine:
                 stopped=resolved_stopped,
                 retrieved_ids=resolved_retrieved,
                 latency_ms=resolved_latency,
+                input_tokens=input_tokens if role == "assistant" else None,
+                output_tokens=output_tokens if role == "assistant" else None,
+                cost_usd=cost_usd if role == "assistant" else None,
                 profile=resolved_profile,
             )
         await self.store.save_state(session_id)
@@ -821,3 +842,19 @@ class ConversationEngine:
         import time
 
         return int((time.perf_counter() - self._turn_started) * 1000)
+
+    def _budget_guard(self, state: Any) -> str | None:
+        s = self.settings
+        if s.agent_max_cost_per_conversation_usd > 0 and state.total_cost_usd > s.agent_max_cost_per_conversation_usd:
+            return "budget_cost"
+        if (
+            s.agent_max_input_tokens_per_conversation > 0
+            and state.total_input_tokens > s.agent_max_input_tokens_per_conversation
+        ):
+            return "budget_input_tokens"
+        if (
+            s.agent_max_output_tokens_per_conversation > 0
+            and state.total_output_tokens > s.agent_max_output_tokens_per_conversation
+        ):
+            return "budget_output_tokens"
+        return None

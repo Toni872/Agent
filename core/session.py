@@ -59,6 +59,9 @@ class SessionState:
     pending_qualification: str | None = None
     qualification_answers: list[tuple[str, str]] = field(default_factory=list)
     doubt_messages: list[str] = field(default_factory=list)
+    total_input_tokens: int = 0
+    total_output_tokens: int = 0
+    total_cost_usd: float = 0.0
     lead: LeadProfile = field(default_factory=LeadProfile)
 
 
@@ -79,6 +82,9 @@ class SessionStore(Protocol):
         stopped: bool = False,
         retrieved_ids: tuple[str, ...] = (),
         latency_ms: int | None = None,
+        input_tokens: int | None = None,
+        output_tokens: int | None = None,
+        cost_usd: float | None = None,
         profile: str | None = None,
     ) -> None: ...
 
@@ -118,6 +124,9 @@ class InMemorySessionStore:
         stopped: bool = False,
         retrieved_ids: tuple[str, ...] = (),
         latency_ms: int | None = None,
+        input_tokens: int | None = None,
+        output_tokens: int | None = None,
+        cost_usd: float | None = None,
         profile: str | None = None,
     ) -> None:
         del (
@@ -129,6 +138,9 @@ class InMemorySessionStore:
             stopped,
             retrieved_ids,
             latency_ms,
+            input_tokens,
+            output_tokens,
+            cost_usd,
             profile,
         )
         state = self._get_or_create(session_id)
@@ -176,6 +188,9 @@ class SqliteSessionStore:
             "pending_qualification": state.pending_qualification,
             "qualification_answers": [list(x) for x in state.qualification_answers],
             "doubt_messages": list(state.doubt_messages),
+            "total_input_tokens": state.total_input_tokens,
+            "total_output_tokens": state.total_output_tokens,
+            "total_cost_usd": state.total_cost_usd,
             "lead": {
                 "emotional_state": state.lead.emotional_state,
                 "objective": state.lead.objective,
@@ -242,6 +257,13 @@ class SqliteSessionStore:
         dm = data.get("doubt_messages")
         if isinstance(dm, list):
             state.doubt_messages = [str(x) for x in dm]
+        for key in ("total_input_tokens", "total_output_tokens"):
+            val = data.get(key)
+            if isinstance(val, int):
+                setattr(state, key, val)
+        cost_val = data.get("total_cost_usd")
+        if isinstance(cost_val, (int, float)):
+            state.total_cost_usd = float(cost_val)
         lead = data.get("lead")
         if isinstance(lead, dict):
             es = lead.get("emotional_state")
@@ -297,6 +319,9 @@ class SqliteSessionStore:
         stopped: bool = False,
         retrieved_ids: tuple[str, ...] = (),
         latency_ms: int | None = None,
+        input_tokens: int | None = None,
+        output_tokens: int | None = None,
+        cost_usd: float | None = None,
         profile: str | None = None,
     ) -> None:
         state = await self._get_or_create(session_id)
@@ -314,6 +339,9 @@ class SqliteSessionStore:
             stopped=stopped,
             retrieved_ids=json.dumps(list(retrieved_ids), ensure_ascii=False),
             latency_ms=latency_ms,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            cost_usd=cost_usd,
             profile=profile,
         )
         await self._persist_state(state)

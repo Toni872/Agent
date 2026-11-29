@@ -35,6 +35,9 @@ async def _ensure_message_columns(connection) -> None:  # type: ignore[no-untype
         "stopped": "ALTER TABLE messages ADD COLUMN stopped BOOLEAN NOT NULL DEFAULT 0",
         "retrieved_ids": "ALTER TABLE messages ADD COLUMN retrieved_ids VARCHAR NOT NULL DEFAULT '[]'",
         "latency_ms": "ALTER TABLE messages ADD COLUMN latency_ms INTEGER",
+        "input_tokens": "ALTER TABLE messages ADD COLUMN input_tokens INTEGER",
+        "output_tokens": "ALTER TABLE messages ADD COLUMN output_tokens INTEGER",
+        "cost_usd": "ALTER TABLE messages ADD COLUMN cost_usd FLOAT",
         "profile": "ALTER TABLE messages ADD COLUMN profile VARCHAR",
     }
     for name, ddl in columns.items():
@@ -62,6 +65,9 @@ async def save_message(
     stopped: bool = False,
     retrieved_ids: str = "[]",
     latency_ms: int | None = None,
+    input_tokens: int | None = None,
+    output_tokens: int | None = None,
+    cost_usd: float | None = None,
     profile: str | None = None,
 ) -> None:
     """Persist one redacted conversation turn with audit metadata."""
@@ -79,6 +85,9 @@ async def save_message(
                 stopped=stopped,
                 retrieved_ids=retrieved_ids,
                 latency_ms=latency_ms,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                cost_usd=cost_usd,
                 profile=profile,
             )
         )

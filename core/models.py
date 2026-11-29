@@ -27,6 +27,9 @@ class MessageRow(SQLModel, table=True):
     stopped: bool = False
     retrieved_ids: str = "[]"
     latency_ms: int | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    cost_usd: float | None = None
     profile: str | None = None
     created_at: datetime = Field(default_factory=utcnow)
 
