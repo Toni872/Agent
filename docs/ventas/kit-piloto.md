@@ -8,7 +8,7 @@
 **Solución**: agente conversacional por perfil que responde **solo con contenido aprobado**, con guardrails (precio/financiación/temario/temas prohibidos), redacción de PII, registro de dudas y derivación a humano.
 **No es**: un chatbot genérico que “se inventa” respuestas.
 **Resultado del piloto (30 días)**: baseline vs después en 1-2 métricas acordadas (tiempo de primera respuesta, % resueltas con contenido aprobado, % derivaciones correctas, leads/handoff capturados).
-**Cómo se entrega**: 1 canal, 1 perfil, KB aprobada, eval + pilot gate en verde, reporte semanal de dudas/guards/handoffs.
+**Cómo se entrega**: 1 canal, 1 perfil, KB aprobada, eval + pilot gate en verde, export/reporte de auditoría, reporte semanal de dudas/guards/handoffs.
 **Condición**: piloto pago con alcance fijo; si se cumple la métrica, convierte a plan mensual.
 
 ## Checklist de intake (antes de armar el perfil)
@@ -19,6 +19,7 @@
 - [ ] Mensaje y destinatario de handoff humano.
 - [ ] Política de retención/borrado y datos que no se deben pedir.
 - [ ] Métrica de éxito, baseline y fecha de revisión (día 30).
+- [ ] Responsable que recibirá export/reportes de auditoría (JSONL/CSV/JSON) y criterio de revisión.
 - [ ] Acceso/canal técnico de despliegue (web, WhatsApp, CRM, etc.).
 
 ## Plantilla de propuesta de piloto (30 días)
