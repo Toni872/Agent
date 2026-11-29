@@ -11,5 +11,6 @@ keywords: [salidas, portafolio, empleo, trabajo]
 terms: [salida laboral, garantiza empleo, portafolio]
 example_queries: ["¿Qué salidas tiene?", "¿Me garantiza empleo?"]
 approved: true
+status: approved
 ---
 Al terminar construyes un portafolio de proyectos propios y una base sólida para especializarte en el área que elijas. No garantizamos un puesto de trabajo.

@@ -11,5 +11,6 @@ keywords: [metodologia, practica, tutorias, acompanamiento]
 terms: [como se aprende, metodo, clases, tutores]
 example_queries: ["¿Cómo se aprende?", "¿Cómo son las clases?"]
 approved: true
+status: approved
 ---
 La metodología es práctica: trabajas con proyectos reales, tutorías en vivo y acompañamiento personalizado durante todo el proceso.

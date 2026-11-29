@@ -73,6 +73,17 @@ async def _run(profile_name: str) -> int:
     checks.append(ok)
     _report("knowledge base has at least 5 passages", ok, f"{len(profile.passages)} found")
 
+    from core.knowledge import audit_knowledge_dir
+    ka = audit_knowledge_dir(Path("profiles") / profile_name / "knowledge")
+    k_ok = ka.ok
+    checks.append(k_ok)
+    err_count = len([i for i in ka.issues if i.severity == "error"])
+    _report(
+        "knowledge DAT audit",
+        k_ok,
+        f"approved={len(ka.approved)} drafts={len(ka.drafts)} errors={err_count}",
+    )
+
     ok = bool(profile.forbidden_topics)
     checks.append(ok)
     _report("profile declares extra forbidden topics", ok)

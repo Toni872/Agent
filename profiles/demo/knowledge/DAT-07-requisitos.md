@@ -11,5 +11,6 @@ keywords: [experiencia, principiantes, desde cero, requisitos]
 terms: [puedo empezar desde cero, sin experiencia]
 example_queries: ["¿Puedo empezar desde cero?", "¿Necesito saber programar?"]
 approved: true
+status: approved
 ---
 No necesitas experiencia previa para empezar. Hay acompañamiento inicial y nivelación para que puedas avanzar con seguridad.

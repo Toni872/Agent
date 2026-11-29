@@ -11,5 +11,6 @@ keywords: [desarrollo web, frontend, backend, programacion]
 terms: [curso web, aprender web, frontend backend]
 example_queries: ["¿De qué va desarrollo web?", "Quiero aprender web"]
 approved: true
+status: approved
 ---
 La ruta de Desarrollo Web trabaja fundamentos de programación, frontend y backend con proyectos guiados para construir un portafolio propio.

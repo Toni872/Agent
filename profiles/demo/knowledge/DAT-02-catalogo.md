@@ -11,5 +11,6 @@ keywords: [cursos, catalogo, oferta, programas, rutas]
 terms: [que cursos teneis, que ofreceis, catalogo]
 example_queries: ["¿Qué cursos tenéis?", "¿Qué ofrece la academia?"]
 approved: true
+status: approved
 ---
 Ofrecemos rutas de Desarrollo Web, Análisis de Datos, Diseño de Producto e Inteligencia Artificial aplicada. Todas son online, prácticas y con acompañamiento.

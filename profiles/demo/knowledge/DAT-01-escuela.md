@@ -11,5 +11,6 @@ keywords: [academia, aurora, escuela, online, formacion]
 terms: [que es academia aurora, como funciona, escuela]
 example_queries: ["¿Qué es Academia Aurora?", "¿Cómo funciona la formación?"]
 approved: true
+status: approved
 ---
 Academia Aurora es una escuela de formación tecnológica online, con acompañamiento y proyectos prácticos. Aprendes con práctica guiada y apoyo del equipo.

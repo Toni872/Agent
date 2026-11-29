@@ -2,26 +2,39 @@
 
 Loads approved knowledge chunks from `profiles/<name>/knowledge/*.md`.
 Format: Markdown with simple YAML-like frontmatter (no external deps).
-Only approved chunks with required metadata are ingested. Expired chunks can be
-filtered at retrieval time via KbPassage.expires_at.
+Only approved, non-draft chunks with required DAT metadata are ingested.
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 
 from core.profile import KbPassage
 
-_REQUIRED = {"id", "tipo", "etapa", "fuente", "vigencia", "texto"}
 _FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", re.DOTALL)
+_REQUIRED = ("id", "tipo", "etapa", "fuente", "vigencia")
+_ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 @dataclass(frozen=True)
-class KnowledgeLoadError:
+class KnowledgeIssue:
     path: str
     reason: str
+    severity: str = "error"  # error|warn
+
+
+@dataclass(frozen=True)
+class KnowledgeAudit:
+    approved: tuple[KbPassage, ...]
+    issues: tuple[KnowledgeIssue, ...] = field(default_factory=tuple)
+    drafts: tuple[str, ...] = field(default_factory=tuple)
+
+    @property
+    def ok(self) -> bool:
+        return not any(i.severity == "error" for i in self.issues)
 
 
 def _parse_scalar(value: str) -> str | bool | list[str]:
@@ -36,7 +49,7 @@ def _parse_scalar(value: str) -> str | bool | list[str]:
             return []
         parts = [p.strip().strip("'\"") for p in inner.split(",")]
         return [p for p in parts if p]
-    if (v.startswith('"') and v.endswith('"')) or (v.startswith("'") and v.endswith("'")):
+    if (v.startswith('"') and v.endswith('"')) or (v.startswith("'",) and v.endswith("'")):
         return v[1:-1]
     return v
 
@@ -59,7 +72,7 @@ def parse_knowledge_markdown(text: str) -> dict[str, object]:
 
 def _as_str(data: dict[str, object], key: str) -> str:
     v = data.get(key, "")
-    return v if isinstance(v, str) else ""
+    return v if isinstance(v, str) else str(v) if isinstance(v, (int, float)) else ""
 
 
 def _as_tuple(data: dict[str, object], key: str) -> tuple[str, ...]:
@@ -71,29 +84,61 @@ def _as_tuple(data: dict[str, object], key: str) -> tuple[str, ...]:
     return ()
 
 
-def load_knowledge_dir(path: str | Path) -> tuple[KbPassage, ...]:
+def _is_iso_date(value: str) -> bool:
+    return bool(_ISO_DATE.match(value))
+
+
+def _is_expired(expires_at: str, today: str) -> bool:
+    return bool(expires_at and _is_iso_date(expires_at) and _is_iso_date(today) and expires_at < today)
+
+
+def audit_knowledge_dir(path: str | Path, *, today: str | None = None) -> KnowledgeAudit:
     base = Path(path)
     if not base.exists():
-        return ()
+        return KnowledgeAudit(approved=())
+    today_s = today or datetime.now(UTC).date().isoformat()
     passages: list[KbPassage] = []
-    errors: list[KnowledgeLoadError] = []
+    issues: list[KnowledgeIssue] = []
+    drafts: list[str] = []
+    seen_ids: set[str] = set()
+
     for file in sorted(base.glob("*.md")):
+        rel = str(file)
         try:
             data = parse_knowledge_markdown(file.read_text(encoding="utf-8"))
         except Exception as exc:  # noqa: BLE001
-            errors.append(KnowledgeLoadError(str(file), str(exc)))
+            issues.append(KnowledgeIssue(rel, f"parse: {exc}"))
             continue
-        missing = [k for k in ("id","tipo","etapa","fuente","vigencia") if not _as_str(data, k)]
+
         body = _as_str(data, "texto")
+        missing = [k for k in _REQUIRED if not _as_str(data, k)]
         if not body:
             missing.append("texto")
+        status = _as_str(data, "status").lower() or ("approved" if data.get("approved") is True else "draft")
+        approved = data.get("approved") is True or status == "approved"
         if missing:
-            errors.append(KnowledgeLoadError(str(file), f"missing: {','.join(missing)}"))
+            issues.append(KnowledgeIssue(rel, f"missing: {','.join(missing)}"))
             continue
-        if data.get("approved") is False:
+        if not approved or status in {"draft", "pending", "review"}:
+            drafts.append(rel)
             continue
+
+        pid = _as_str(data, "id")
+        if pid in seen_ids:
+            issues.append(KnowledgeIssue(rel, f"duplicate id: {pid}"))
+            continue
+        seen_ids.add(pid)
+
+        vigencia = _as_str(data, "vigencia")
+        review_by = _as_str(data, "review_by") or _as_str(data, "expires_at")
+        for dk, dv in (("vigencia", vigencia), ("review_by", review_by)):
+            if dv and not _is_iso_date(dv):
+                issues.append(KnowledgeIssue(rel, f"invalid date {dk}: {dv}"))
+        if review_by and _is_iso_date(review_by) and _is_expired(review_by, today_s):
+            issues.append(KnowledgeIssue(rel, f"expired review_by: {review_by}", severity="warn"))
+
         passages.append(KbPassage(
-            id=_as_str(data, "id"),
+            id=pid,
             text=body,
             answer=body,
             keywords=_as_tuple(data, "keywords"),
@@ -103,11 +148,18 @@ def load_knowledge_dir(path: str | Path) -> tuple[KbPassage, ...]:
             tipo=_as_str(data, "tipo"),
             etapa=_as_str(data, "etapa"),
             idioma=_as_str(data, "idioma") or "es-ES",
-            vigencia=_as_str(data, "vigencia"),
-            expires_at=_as_str(data, "review_by") or _as_str(data, "expires_at"),
+            vigencia=vigencia,
+            expires_at=review_by,
             contexto=_as_str(data, "contexto"),
         ))
+
+    return KnowledgeAudit(approved=tuple(passages), issues=tuple(issues), drafts=tuple(drafts))
+
+
+def load_knowledge_dir(path: str | Path) -> tuple[KbPassage, ...]:
+    audit = audit_knowledge_dir(path)
+    errors = [i for i in audit.issues if i.severity == "error"]
     if errors:
         details = "; ".join(f"{e.path}: {e.reason}" for e in errors)
         raise ValueError(f"Knowledge ingestion errors: {details}")
-    return tuple(passages)
+    return audit.approved
