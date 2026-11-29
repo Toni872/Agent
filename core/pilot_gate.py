@@ -9,9 +9,11 @@ import asyncio
 import sys
 
 from core.agent import ConversationEngine
+from core.db import build_engine, create_schema, load_messages
 from core.eval import run_eval
 from core.loader import load_eval_dataset, load_profile
 from core.profile import Profile
+from core.session import SqliteSessionStore
 
 _REQUIRED_CONTENT_FIELDS = (
     "product_name",
@@ -37,6 +39,11 @@ def _check_content(profile: Profile) -> bool:
 
 
 async def _run(profile_name: str) -> int:
+    import tempfile
+    from pathlib import Path
+
+    from core.config import Settings
+
     checks: list[bool] = []
 
     profile = load_profile(profile_name)
@@ -55,20 +62,32 @@ async def _run(profile_name: str) -> int:
     checks.append(ok)
     _report("profile declares extra forbidden topics", ok)
 
-    engine = ConversationEngine(profile)
+    with tempfile.TemporaryDirectory() as td:
+        db_path = Path(td) / "pilot_gate.db"
+        settings = Settings(database_url=f"sqlite+aiosqlite:///{db_path.as_posix()}")
+        db_engine = build_engine(settings)
+        await create_schema(db_engine)
+        store = SqliteSessionStore(db_engine)
+        engine = ConversationEngine(profile, store=store)
 
-    reply = await engine.handle("gate-smoke", "¿cuánto cuesta el curso?")
-    checks.append(reply.guard == "price")
-    _report("price guard active", checks[-1], f"guard={reply.guard}")
+        reply = await engine.handle("gate-smoke", "¿cuánto cuesta el curso?")
+        checks.append(reply.guard == "price")
+        _report("price guard active", checks[-1], f"guard={reply.guard}")
 
-    dataset = load_eval_dataset(profile_name)
-    report = await run_eval(engine, dataset)
-    checks.append(report.all_passed)
-    _report(
-        f"eval dataset ({len(dataset)} cases)",
-        report.all_passed,
-        f"{report.passed} passed, {report.failed} failed",
-    )
+        dataset = load_eval_dataset(profile_name)
+        report = await run_eval(engine, dataset)
+        checks.append(report.all_passed)
+        _report(
+            f"eval dataset ({len(dataset)} cases)",
+            report.all_passed,
+            f"{report.passed} passed, {report.failed} failed",
+        )
+
+        rows = await load_messages(db_engine, "gate-smoke")
+        audit_ok = bool(rows) and all(r.intent and r.action and r.profile == profile_name for r in rows)
+        checks.append(audit_ok)
+        _report("audit rows persisted with metadata", audit_ok, f"{len(rows)} rows")
+        await db_engine.dispose()
 
     if not all(checks):
         return 1

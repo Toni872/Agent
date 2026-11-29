@@ -20,4 +20,22 @@ class MessageRow(SQLModel, table=True):
     role: str
     content: str
     escalated: bool = False
+    intent: str = "conversation"
+    guard: str | None = None
+    action: str = "none"
+    doubt_registered: bool = False
+    stopped: bool = False
+    retrieved_ids: str = "[]"
+    latency_ms: int | None = None
+    profile: str | None = None
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class SessionStateRow(SQLModel, table=True):
+    """Serialized conversation state snapshot for session rehydration."""
+
+    __tablename__ = "session_state"
+
+    session_id: str = Field(primary_key=True)
+    state_json: str = "{}"
+    updated_at: datetime = Field(default_factory=utcnow)

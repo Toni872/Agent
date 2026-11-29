@@ -127,10 +127,12 @@ class ConversationEngine:
         self.profile = profile
         self.store: SessionStore = store or InMemorySessionStore()
         self.index = BM25Index(profile.passages)
+        self._turn_started: float | None = None
         self.llm: LLMClient = llm or NoopLLM()
         self._system_prompt = self._build_system_prompt()
 
     async def handle(self, session_id: str, text: str) -> AgentReply:
+        self._turn_started = __import__("time").perf_counter()
         state = await self.store.get(session_id)
         message = text.strip()
         folded = normalize_es(message)
@@ -138,7 +140,16 @@ class ConversationEngine:
         if state.stopped or STOP_TRIGGER.search(folded):
             reply = self.profile.content.stop_reply
             await self.store.mark_stopped(session_id)
-            await self._record(session_id, message, reply)
+            latency_ms = self._latency_ms()
+            await self._record(
+                session_id,
+                message,
+                reply,
+                intent="stop",
+                action="stop",
+                stopped=True,
+                latency_ms=latency_ms,
+            )
             return AgentReply(text=reply, stopped=True, intent="stop", action="stop")
 
         if state.handoff_fired or state.escalated:
@@ -156,7 +167,15 @@ class ConversationEngine:
             if register_doubt:
                 state.doubt_messages.append(message)
             state.turns_since_call = 0
-            await self._record(session_id, message, guard_reply_text)
+            await self._record(
+                session_id,
+                message,
+                guard_reply_text,
+                guard=guard_name,
+                doubt_registered=register_doubt,
+                intent='conversation',
+                latency_ms=self._latency_ms(),
+            )
             return AgentReply(
                 text=guard_reply_text,
                 guard=guard_name,
@@ -172,8 +191,9 @@ class ConversationEngine:
             if m:
                 state.lead.name = " ".join(m.group(1).split())
         reply = self.profile.content.handoff_message
-        await self._record(session_id, message, reply)
-        return AgentReply(text=reply, escalated=True, intent="handoff", action="handoff")
+        r=AgentReply(text=reply, escalated=True, intent="handoff", action="handoff")
+        await self._record(session_id, message, r)
+        return r
 
     def _detect_escalation(self, folded: str, message: str) -> str | None:
         if HANDOFF_TRIGGERS["humanRequested"].search(folded):
@@ -198,8 +218,9 @@ class ConversationEngine:
         state.handoff_fired = True
         state.escalated = True
         await self.store.mark_escalated(session_id)
-        await self._record(session_id, message, reply)
-        return AgentReply(text=reply, escalated=True, intent="handoff", action="handoff", guard=reason)
+        r=AgentReply(text=reply, escalated=True, intent="handoff", action="handoff", guard=reason)
+        await self._record(session_id, message, r)
+        return r
 
     def _input_guard_reply(self, message: str, folded: str) -> tuple[str, str, bool] | None:
         """Return (reply, guard_name, register_doubt) for deterministic input guards."""
@@ -235,15 +256,17 @@ class ConversationEngine:
         if self._is_greeting(folded):
             reply = self.profile.content.greeting
             reply = self._ensure_one_question(reply, self._next_follow_up(state))
-            await self._record(session_id, message, reply)
-            self._mark_call(reply, state)
-            return AgentReply(text=reply, intent="conversation")
+            r=AgentReply(text=reply, intent="conversation")
+            await self._record(session_id, message, r)
+            self._mark_call(r.text, state)
+            return r
 
         branch = self._branch_reply(message, folded, state)
         if branch is not None:
-            await self._record(session_id, message, branch)
-            self._mark_call(branch, state)
-            return AgentReply(text=branch, intent="conversation")
+            r=AgentReply(text=branch, intent="conversation")
+            await self._record(session_id, message, r)
+            self._mark_call(r.text, state)
+            return r
 
         # Retrieval and low-confidence escalation
         outcome = retrieve(self.index, message, extra_forbidden=self.profile.forbidden_topics)
@@ -260,30 +283,33 @@ class ConversationEngine:
         wants_call = self._looks_like_question(message, folded) and self._should_propose_call(folded, state)
         if self.llm.__class__.__name__ == "NoopLLM":
             reply = self._deterministic_reply(message, folded, outcome, wants_call, state)
-            await self._record(session_id, message, reply)
-            self._mark_call(reply, state)
             doubt_registered = bool(state.doubt_messages) and outcome.match is None
-            return AgentReply(
+            r = AgentReply(
                 text=reply,
                 retrieved_ids=tuple(h.passage.id for h in ranked),
                 doubt_registered=doubt_registered,
             )
+            await self._record(session_id, message, r)
+            self._mark_call(r.text, state)
+            return r
 
         try:
             raw = await self._complete_llm(message, ranked, state)
         except Exception:
             logger.exception("llm_failed_fallback")
             reply = self._deterministic_reply(message, folded, outcome, wants_call, state)
-            await self._record(session_id, message, reply)
-            self._mark_call(reply, state)
-            return AgentReply(text=reply, retrieved_ids=tuple(h.passage.id for h in ranked), guard="llm_fallback")
+            r=AgentReply(text=reply, retrieved_ids=tuple(h.passage.id for h in ranked), guard="llm_fallback")
+            await self._record(session_id, message, r)
+            self._mark_call(r.text, state)
+            return r
 
         raw = self._clean_reply(raw)
         if not raw:
             reply = self._deterministic_reply(message, folded, outcome, wants_call, state)
-            await self._record(session_id, message, reply)
-            self._mark_call(reply, state)
-            return AgentReply(text=reply, retrieved_ids=tuple(h.passage.id for h in ranked), guard="llm_empty")
+            r=AgentReply(text=reply, retrieved_ids=tuple(h.passage.id for h in ranked), guard="llm_empty")
+            await self._record(session_id, message, r)
+            self._mark_call(r.text, state)
+            return r
 
         reply = self._shape_reply(raw, wants_call, state)
         g = guard_reply(reply)
@@ -303,14 +329,15 @@ class ConversationEngine:
                 if not g2.ok:
                     reply = self.profile.content.fallback
                     guard_name = "output"
-        await self._record(session_id, message, reply)
-        self._mark_call(reply, state)
-        return AgentReply(
+        r = AgentReply(
             text=reply,
             retrieved_ids=tuple(h.passage.id for h in ranked),
             guard=guard_name,
             doubt_registered=doubt_registered,
         )
+        await self._record(session_id, message, r)
+        self._mark_call(r.text, state)
+        return r
 
     def _shape_reply(self, raw: str, wants_call: bool, state: Any) -> str:
         reply = raw
@@ -737,6 +764,60 @@ class ConversationEngine:
             faq,
         ])
 
-    async def _record(self, session_id: str, user_text: str, reply: str) -> None:
-        await self.store.add_turn(session_id, "user", redact(user_text))
-        await self.store.add_turn(session_id, "assistant", reply)
+    async def _record(
+        self,
+        session_id: str,
+        user_text: str,
+        reply: AgentReply | str,
+        *,
+        intent: str | None = None,
+        guard: str | None = None,
+        action: str | None = None,
+        doubt_registered: bool | None = None,
+        escalated: bool | None = None,
+        stopped: bool | None = None,
+        retrieved_ids: tuple[str, ...] | None = None,
+        latency_ms: int | None = None,
+    ) -> None:
+        if isinstance(reply, AgentReply):
+            reply_text = reply.text
+            intent = reply.intent if intent is None else intent
+            guard = reply.guard if guard is None else guard
+            action = reply.action if action is None else action
+            doubt_registered = reply.doubt_registered if doubt_registered is None else doubt_registered
+            escalated = reply.escalated if escalated is None else escalated
+            stopped = reply.stopped if stopped is None else stopped
+            retrieved_ids = reply.retrieved_ids if retrieved_ids is None else retrieved_ids
+        else:
+            reply_text = reply
+        resolved_intent = intent or "conversation"
+        resolved_action = action or "none"
+        resolved_doubt = bool(doubt_registered)
+        resolved_escalated = bool(escalated)
+        resolved_stopped = bool(stopped)
+        resolved_retrieved = tuple(retrieved_ids or ())
+        resolved_latency = latency_ms if latency_ms is not None else self._latency_ms()
+        resolved_profile = self.profile.name
+        for role, content in (("user", redact(user_text)), ("assistant", reply_text)):
+            await self.store.add_turn(
+                session_id,
+                role,
+                content,
+                intent=resolved_intent,
+                guard=guard,
+                action=resolved_action,
+                doubt_registered=resolved_doubt,
+                escalated=resolved_escalated,
+                stopped=resolved_stopped,
+                retrieved_ids=resolved_retrieved,
+                latency_ms=resolved_latency,
+                profile=resolved_profile,
+            )
+        await self.store.save_state(session_id)
+
+    def _latency_ms(self) -> int | None:
+        if self._turn_started is None:
+            return None
+        import time
+
+        return int((time.perf_counter() - self._turn_started) * 1000)

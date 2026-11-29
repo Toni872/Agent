@@ -9,8 +9,12 @@ from httpx import ASGITransport, AsyncClient
 
 
 @pytest.fixture
-def settings() -> Settings:
-    return Settings(agent_basic_auth_user="op", agent_basic_auth_password="secret")
+def settings(tmp_path) -> Settings:
+    return Settings(
+        agent_basic_auth_user="op",
+        agent_basic_auth_password="secret",
+        database_url=f"sqlite+aiosqlite:///{(tmp_path / 'api.db').as_posix()}",
+    )
 
 
 @pytest.fixture
@@ -47,12 +51,13 @@ async def test_chat_rejects_invalid_auth(app: FastAPI) -> None:
 
 
 async def test_chat_price_guard(app: FastAPI) -> None:
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        response = await client.post(
-            "/chat",
-            json={"session_id": "api1", "message": "¿cuánto cuesta el curso?"},
-            auth=_auth(),
-        )
+    async with app.router.lifespan_context(app):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(
+                "/chat",
+                json={"session_id": "api1", "message": "¿cuánto cuesta el curso?"},
+                auth=_auth(),
+            )
     assert response.status_code == 200
     body = response.json()
     assert body["guard"] == "price"
@@ -60,11 +65,12 @@ async def test_chat_price_guard(app: FastAPI) -> None:
 
 
 async def test_chat_human_request_escalates(app: FastAPI) -> None:
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        response = await client.post(
-            "/chat",
-            json={"session_id": "api2", "message": "quiero hablar con una persona"},
-            auth=_auth(),
-        )
+    async with app.router.lifespan_context(app):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(
+                "/chat",
+                json={"session_id": "api2", "message": "quiero hablar con una persona"},
+                auth=_auth(),
+            )
     assert response.status_code == 200
     assert response.json()["escalated"] is True

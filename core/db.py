@@ -2,12 +2,13 @@
 
 from collections.abc import AsyncIterator
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlmodel import SQLModel, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from core.config import Settings
-from core.models import MessageRow
+from core.models import MessageRow, SessionStateRow
 
 
 def build_engine(settings: Settings) -> AsyncEngine:
@@ -19,6 +20,26 @@ async def create_schema(engine: AsyncEngine) -> None:
     """Create every table declared on ``SQLModel.metadata``."""
     async with engine.begin() as connection:
         await connection.run_sync(SQLModel.metadata.create_all)
+        await _ensure_message_columns(connection)
+
+
+async def _ensure_message_columns(connection) -> None:  # type: ignore[no-untyped-def]
+    """Best-effort SQLite migration for audit fields on existing DBs."""
+    rows = await connection.execute(text("PRAGMA table_info(messages)"))
+    existing = {row[1] for row in rows}
+    columns = {
+        "intent": "ALTER TABLE messages ADD COLUMN intent VARCHAR NOT NULL DEFAULT 'conversation'",
+        "guard": "ALTER TABLE messages ADD COLUMN guard VARCHAR",
+        "action": "ALTER TABLE messages ADD COLUMN action VARCHAR NOT NULL DEFAULT 'none'",
+        "doubt_registered": "ALTER TABLE messages ADD COLUMN doubt_registered BOOLEAN NOT NULL DEFAULT 0",
+        "stopped": "ALTER TABLE messages ADD COLUMN stopped BOOLEAN NOT NULL DEFAULT 0",
+        "retrieved_ids": "ALTER TABLE messages ADD COLUMN retrieved_ids VARCHAR NOT NULL DEFAULT '[]'",
+        "latency_ms": "ALTER TABLE messages ADD COLUMN latency_ms INTEGER",
+        "profile": "ALTER TABLE messages ADD COLUMN profile VARCHAR",
+    }
+    for name, ddl in columns.items():
+        if name not in existing:
+            await connection.execute(text(ddl))
 
 
 async def get_session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
@@ -28,13 +49,37 @@ async def get_session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
 
 
 async def save_message(
-    engine: AsyncEngine, session_id: str, role: str, content: str, escalated: bool = False
+    engine: AsyncEngine,
+    session_id: str,
+    role: str,
+    content: str,
+    *,
+    escalated: bool = False,
+    intent: str = "conversation",
+    guard: str | None = None,
+    action: str = "none",
+    doubt_registered: bool = False,
+    stopped: bool = False,
+    retrieved_ids: str = "[]",
+    latency_ms: int | None = None,
+    profile: str | None = None,
 ) -> None:
-    """Persist one redacted conversation turn."""
+    """Persist one redacted conversation turn with audit metadata."""
     async with AsyncSession(engine) as session:
         session.add(
             MessageRow(
-                session_id=session_id, role=role, content=content, escalated=escalated
+                session_id=session_id,
+                role=role,
+                content=content,
+                escalated=escalated,
+                intent=intent,
+                guard=guard,
+                action=action,
+                doubt_registered=doubt_registered,
+                stopped=stopped,
+                retrieved_ids=retrieved_ids,
+                latency_ms=latency_ms,
+                profile=profile,
             )
         )
         await session.commit()
@@ -48,3 +93,24 @@ async def load_messages(engine: AsyncEngine, session_id: str) -> list[MessageRow
         rows = list(result.all())
         rows.sort(key=lambda row: row.created_at)
         return rows
+
+async def save_session_state(engine: AsyncEngine, session_id: str, state_json: str) -> None:
+    """Upsert a serialized session state snapshot."""
+    async with AsyncSession(engine) as session:
+        row = await session.get(SessionStateRow, session_id)
+        if row is None:
+            row = SessionStateRow(session_id=session_id, state_json=state_json)
+            session.add(row)
+        else:
+            row.state_json = state_json
+            row.updated_at = MessageRow.__table__.c.created_at.default.arg() if False else row.updated_at
+        from core.models import utcnow
+        row.updated_at = utcnow()
+        await session.commit()
+
+
+async def load_session_state(engine: AsyncEngine, session_id: str) -> str | None:
+    """Load a serialized session state snapshot if present."""
+    async with AsyncSession(engine) as session:
+        row = await session.get(SessionStateRow, session_id)
+        return row.state_json if row else None

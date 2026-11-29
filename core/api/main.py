@@ -1,21 +1,38 @@
 """FastAPI application factory."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
 from core.agent import ConversationEngine
 from core.config import Settings, get_settings
+from core.db import build_engine, create_schema
 from core.profile import Profile
+from core.session import SqliteSessionStore
 
 
 def create_app(profile: Profile, settings: Settings | None = None) -> FastAPI:
     """Build the ASGI app for a single profile (one deployment per profile)."""
     resolved = settings or get_settings()
-    engine = ConversationEngine(profile)
+    db_engine = build_engine(resolved)
+    session_store = SqliteSessionStore(db_engine)
+    engine = ConversationEngine(profile, store=session_store)
 
-    app = FastAPI(title=profile.content.product_name, version="0.1.0")
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        await create_schema(db_engine)
+        try:
+            yield
+        finally:
+            await db_engine.dispose()
+
+    app = FastAPI(title=profile.content.product_name, version="0.1.0", lifespan=lifespan)
     app.state.engine = engine
     app.state.profile = profile
     app.state.settings = resolved
+    app.state.db_engine = db_engine
+    app.state.session_store = session_store
 
     from core.api.routers import chat, health
 
