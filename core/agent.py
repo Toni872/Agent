@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from core.config import Settings, get_settings
+from core.contact import extract_contact_keys
 from core.llm import LLMClient, NoopLLM
 from core.profile import Profile
 from core.redaction import redact
@@ -143,9 +144,25 @@ class ConversationEngine:
         message = text.strip()
         folded = normalize_es(message)
 
+        blocked = await self._is_do_not_contact(session_id, message, state)
+        if blocked or state.conversation_status == "do_not_contact":
+            reply = self.profile.content.stop_reply
+            state.stopped = True
+            state.conversation_status = "do_not_contact"
+            await self.store.mark_stopped(session_id)
+            await self._record(
+                session_id, message, reply,
+                intent="do_not_contact", action="do_not_contact", guard="do_not_contact",
+                stopped=True, latency_ms=self._latency_ms(),
+            )
+            return AgentReply(
+                text=reply, stopped=True, intent="do_not_contact", action="do_not_contact", guard="do_not_contact"
+            )
+
         if state.stopped or STOP_TRIGGER.search(folded):
             reply = self.profile.content.stop_reply
             await self.store.mark_stopped(session_id)
+            await self._register_do_not_contact(session_id, message)
             latency_ms = self._latency_ms()
             await self._record(
                 session_id,
@@ -858,3 +875,29 @@ class ConversationEngine:
         ):
             return "budget_output_tokens"
         return None
+
+    async def _is_do_not_contact(self, session_id: str, message: str, state: Any) -> bool:
+        if state.conversation_status == "do_not_contact" or state.lead.no_contact:
+            return True
+        db_engine = getattr(self.store, "_db_engine", None)
+        if db_engine is None:
+            return False
+        from core.db import is_do_not_contact
+        for key in extract_contact_keys(message):
+            if await is_do_not_contact(db_engine, key):
+                state.stopped = True
+                state.lead.no_contact = True
+                state.conversation_status = "do_not_contact"
+                return True
+        return False
+
+    async def _register_do_not_contact(self, session_id: str, message: str) -> None:
+        db_engine = getattr(self.store, "_db_engine", None)
+        if db_engine is None:
+            return
+        from core.db import upsert_do_not_contact
+        for key in extract_contact_keys(message):
+            await upsert_do_not_contact(
+                db_engine, contact_key=key, reason="stop",
+                source_session_id=session_id, profile=self.profile.name,
+            )

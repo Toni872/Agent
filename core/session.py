@@ -40,6 +40,9 @@ class LeadProfile:
     no_contact: bool = False
 
 
+ConversationStatus = Literal["active", "handoff", "stopped", "do_not_contact"]
+
+
 @dataclass
 class SessionState:
     """Mutable per-session state."""
@@ -49,6 +52,7 @@ class SessionState:
     escalated: bool = False
     stopped: bool = False
     handoff_fired: bool = False
+    conversation_status: ConversationStatus = "active"
     call_proposed_last_turn: bool = False
     call_proposal_count: int = 0
     turns_since_call: int = 0
@@ -150,11 +154,13 @@ class InMemorySessionStore:
         state = self._get_or_create(session_id)
         state.escalated = True
         state.handoff_fired = True
+        state.conversation_status = "handoff"
 
     async def mark_stopped(self, session_id: str) -> None:
         state = self._get_or_create(session_id)
         state.stopped = True
         state.lead.no_contact = True
+        state.conversation_status = "do_not_contact"
 
     async def get(self, session_id: str) -> SessionState:
         return self._get_or_create(session_id)
@@ -178,6 +184,7 @@ class SqliteSessionStore:
             "escalated": state.escalated,
             "stopped": state.stopped,
             "handoff_fired": state.handoff_fired,
+            "conversation_status": state.conversation_status,
             "call_proposed_last_turn": state.call_proposed_last_turn,
             "call_proposal_count": state.call_proposal_count,
             "turns_since_call": state.turns_since_call,
@@ -233,6 +240,13 @@ class SqliteSessionStore:
         ):
             if isinstance(data.get(key), bool):
                 setattr(state, key, data[key])
+        status = data.get("conversation_status")
+        if status in {"active", "handoff", "stopped", "do_not_contact"}:
+            state.conversation_status = status
+        elif state.stopped:
+            state.conversation_status = "stopped"
+        elif state.escalated or state.handoff_fired:
+            state.conversation_status = "handoff"
         for key in (
             "call_proposal_count",
             "turns_since_call",
@@ -296,6 +310,10 @@ class SqliteSessionStore:
                 if row.stopped:
                     state.stopped = True
                     state.lead.no_contact = True
+        if state.stopped:
+            state.conversation_status = "do_not_contact"
+        elif state.escalated or state.handoff_fired:
+            state.conversation_status = "handoff"
         self._sessions[session_id] = state
         return state
 
@@ -350,12 +368,14 @@ class SqliteSessionStore:
         state = await self._get_or_create(session_id)
         state.escalated = True
         state.handoff_fired = True
+        state.conversation_status = "handoff"
         await self._persist_state(state)
 
     async def mark_stopped(self, session_id: str) -> None:
         state = await self._get_or_create(session_id)
         state.stopped = True
         state.lead.no_contact = True
+        state.conversation_status = "do_not_contact"
         await self._persist_state(state)
 
     async def get(self, session_id: str) -> SessionState:

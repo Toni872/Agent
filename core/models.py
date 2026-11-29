@@ -42,3 +42,18 @@ class SessionStateRow(SQLModel, table=True):
     session_id: str = Field(primary_key=True)
     state_json: str = "{}"
     updated_at: datetime = Field(default_factory=utcnow)
+
+
+class DoNotContactRow(SQLModel, table=True):
+    """Persistent cross-channel do-not-contact registry."""
+
+    __tablename__ = "do_not_contact"
+
+    id: int | None = Field(default=None, primary_key=True)
+    contact_key: str = Field(index=True, unique=True)
+    reason: str = "stop"
+    source_session_id: str | None = Field(default=None, index=True)
+    profile: str | None = Field(default=None, index=True)
+    active: bool = True
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)

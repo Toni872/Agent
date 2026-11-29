@@ -8,7 +8,7 @@ from sqlmodel import SQLModel, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from core.config import Settings
-from core.models import MessageRow, SessionStateRow
+from core.models import DoNotContactRow, MessageRow, SessionStateRow
 
 
 def build_engine(settings: Settings) -> AsyncEngine:
@@ -123,3 +123,36 @@ async def load_session_state(engine: AsyncEngine, session_id: str) -> str | None
     async with AsyncSession(engine) as session:
         row = await session.get(SessionStateRow, session_id)
         return row.state_json if row else None
+
+
+async def upsert_do_not_contact(
+    engine: AsyncEngine,
+    *,
+    contact_key: str,
+    reason: str,
+    source_session_id: str | None,
+    profile: str | None,
+) -> None:
+    from core.models import utcnow
+    async with AsyncSession(engine) as session:
+        stmt = select(DoNotContactRow).where(DoNotContactRow.contact_key == contact_key)
+        row = (await session.exec(stmt)).first()
+        if row is None:
+            session.add(DoNotContactRow(
+                contact_key=contact_key, reason=reason, source_session_id=source_session_id,
+                profile=profile, active=True,
+            ))
+        else:
+            row.active = True
+            row.reason = reason
+            row.source_session_id = source_session_id
+            row.profile = profile
+            row.updated_at = utcnow()
+        await session.commit()
+
+
+async def is_do_not_contact(engine: AsyncEngine, contact_key: str) -> bool:
+    async with AsyncSession(engine) as session:
+        stmt = select(DoNotContactRow).where(DoNotContactRow.contact_key == contact_key, DoNotContactRow.active == True)  # noqa: E712
+        row = (await session.exec(stmt)).first()
+        return row is not None
