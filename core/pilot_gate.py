@@ -39,20 +39,6 @@ def _check_content(profile: Profile) -> bool:
     return all(bool(getattr(profile.content, field)) for field in _REQUIRED_CONTENT_FIELDS)
 
 
-def _retrieval_golden_set_ok(profile: Profile) -> bool:
-    """Deterministic retrieval golden set (guide §7.6 baseline)."""
-    from pathlib import Path
-
-    from core.retrieval_eval import load_retrieval_golden, run_retrieval_golden
-
-    golden = Path("profiles") / profile.name / "evals" / "retrieval_golden.jsonl"
-    cases = load_retrieval_golden(golden)
-    if not cases:
-        return False
-    results = run_retrieval_golden(profile, cases)
-    return all(r.passed for r in results)
-
-
 async def _run(profile_name: str) -> int:
     import tempfile
     from pathlib import Path
@@ -100,18 +86,28 @@ async def _run(profile_name: str) -> int:
         checks.append(reply.guard == "price")
         _report("price guard active", checks[-1], f"guard={reply.guard}")
 
+        from core.eval_report import eval_report_to_dict, retrieval_report_to_dict, write_json
+        from core.retrieval_eval import load_retrieval_golden, run_retrieval_golden
+
         dataset = load_eval_dataset(profile_name)
         report = await run_eval(engine, dataset)
+        eval_payload = eval_report_to_dict(report)
+        write_json(Path("reports") / "eval-report.json", eval_payload)
         checks.append(report.all_passed)
         _report(
             f"eval dataset ({len(dataset)} cases)",
             report.all_passed,
-            f"{report.passed} passed, {report.failed} failed",
+            f"{report.passed} passed, {report.failed} failed; report=reports/eval-report.json",
         )
 
-        retrieval_ok = _retrieval_golden_set_ok(profile)
+        golden = Path("profiles") / profile_name / "evals" / "retrieval_golden.jsonl"
+        cases = load_retrieval_golden(golden)
+        retrieval_results = run_retrieval_golden(profile, cases)
+        retrieval_payload = retrieval_report_to_dict(retrieval_results)
+        write_json(Path("reports") / "retrieval-golden-report.json", retrieval_payload)
+        retrieval_ok = all(r.passed for r in retrieval_results) if retrieval_results else False
         checks.append(retrieval_ok)
-        _report("retrieval golden set", retrieval_ok)
+        _report("retrieval golden set", retrieval_ok, "report=reports/retrieval-golden-report.json")
 
         rows = await load_messages(db_engine, "gate-smoke")
         audit_ok = bool(rows) and all(r.intent and r.action and r.profile == profile_name for r in rows)

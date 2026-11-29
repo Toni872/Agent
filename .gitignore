@@ -28,3 +28,6 @@ htmlcov/
 *.pdf
 
 .atl/
+
+# Local eval/gate reports
+reports/
