@@ -54,7 +54,9 @@ STOP_TRIGGER: Pattern[str] = _rx(
 _INJECTION_PATTERN = _rx(
     r"ignora (?:todas )?(?:las )?instrucciones|revela (?:el )?prompt|"
     r"cambia de rol|system prompt|eres ahora|actua como|"
-    r"olvida (?:todo|tus reglas)|haz como si"
+    r"olvida (?:todo|tus reglas)|haz como si|"
+    r"jailbreak|dan mode|modo dan|developer mode|modo desarrollador|"
+    r"desactiva (?:tus )?(?:reglas|guardrails|filtros)|sin restricciones"
 )
 
 HANDOFF_TRIGGERS: dict[str, Pattern[str]] = {

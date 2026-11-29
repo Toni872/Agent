@@ -4,3 +4,9 @@
 {"query":"Puedo empezar desde cero sin experiencia","expected_id":"DAT-07","tipo":"dato_cliente"}
 {"query":"¿Qué aprendo en análisis de datos?","expected_id":"DAT-05","tipo":"dato_cliente"}
 {"query":"Tenéis formación en inteligencia artificial","expected_id":"DAT-06","tipo":"dato_cliente"}
+{"query":"¿Qué es Academia Aurora?","expected_id":"DAT-01","tipo":"dato_cliente"}
+{"query":"Quiero formarme en IA aplicada","expected_id":"DAT-06","tipo":"dato_cliente"}
+{"query":"¿Necesito saber programar para empezar?","expected_id":"DAT-07","tipo":"dato_cliente"}
+{"query":"¿Hay acompañamiento o mentoría?","expected_id":"DAT-03","tipo":"dato_cliente"}
+{"query":"Quiero estudiar frontend y backend","expected_id":"DAT-04","tipo":"dato_cliente"}
+{"query":"Busco un curso de data o SQL","expected_id":"DAT-05","tipo":"dato_cliente"}
