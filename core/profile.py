@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 @dataclass(frozen=True)
 class KbPassage:
-    """A single retrievable knowledge-base passage."""
+    """A single retrievable knowledge-base passage/chunk."""
 
     id: str
     text: str
@@ -19,12 +19,26 @@ class KbPassage:
     terms: tuple[str, ...] = field(default_factory=tuple)
     example_queries: tuple[str, ...] = field(default_factory=tuple)
     source: str = ""
+    # DAT-* / RAG metadata (guide §7.4). All optional for backward compatibility.
+    tipo: str = ""
+    etapa: str = ""
+    idioma: str = "es-ES"
+    vigencia: str = ""  # review/approval date, YYYY-MM-DD
+    expires_at: str = ""  # optional expiry date, YYYY-MM-DD; expired chunks are filtered
+    contexto: str = ""  # 1-2 sentences situating the chunk in its document
 
     @property
     def retrieval_text(self) -> str:
-        """Text used for indexing; answer falls back to text."""
+        """Text used for indexing; includes contextualized content."""
         answer = self.answer or self.text
-        parts = [self.text, answer, *self.keywords, *self.terms, *self.example_queries]
+        parts = [
+            self.contexto,
+            self.text,
+            answer,
+            *self.keywords,
+            *self.terms,
+            *self.example_queries,
+        ]
         return " ".join(part for part in parts if part)
 
 

@@ -39,6 +39,24 @@ def _check_content(profile: Profile) -> bool:
     return all(bool(getattr(profile.content, field)) for field in _REQUIRED_CONTENT_FIELDS)
 
 
+def _retrieval_golden_set_ok(profile: Profile) -> bool:
+    """Small deterministic retrieval golden set (guide §7.6 baseline)."""
+    from core.retrieval import HybridIndex, retrieve
+
+    index = HybridIndex(profile.passages)
+    cases = [
+        ("¿Qué cursos tenéis?", "kb-catalogo"),
+        ("¿Cómo son las clases y tutorías?", "kb-metodologia"),
+        ("Quiero aprender desarrollo web", "kb-web"),
+        ("Puedo empezar desde cero sin experiencia", "kb-requisitos"),
+    ]
+    for query, expected in cases:
+        out = retrieve(index, query)
+        if out.match is None or out.match.passage.id != expected:
+            return False
+    return True
+
+
 async def _run(profile_name: str) -> int:
     import tempfile
     from pathlib import Path
@@ -83,6 +101,10 @@ async def _run(profile_name: str) -> int:
             report.all_passed,
             f"{report.passed} passed, {report.failed} failed",
         )
+
+        retrieval_ok = _retrieval_golden_set_ok(profile)
+        checks.append(retrieval_ok)
+        _report("retrieval golden set", retrieval_ok)
 
         rows = await load_messages(db_engine, "gate-smoke")
         audit_ok = bool(rows) and all(r.intent and r.action and r.profile == profile_name for r in rows)

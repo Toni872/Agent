@@ -1,7 +1,13 @@
-"""BM25 retrieval over profile knowledge-base passages.
+"""Hybrid retrieval over profile knowledge-base passages.
 
-Behavior-parity retrieval adapted to Agent Core's profile-driven architecture.
-The core owns ranking, thresholds, forbidden-topic gate, and Spanish tokenization.
+Implements guide §7 pragmatically without new dependencies:
+- Lexical BM25 index
+- Lightweight local bag-of-words vector index (cosine) for hybrid fusion
+- Reciprocal Rank Fusion (RRF) between lexical and vector rankings
+- Simple reranker over top-N using fused score + term coverage + metadata fit
+- Filters: tipo, etapa, vigencia/expiry
+- Forbidden-topic gate and below-threshold refusal
+
 Profiles may add forbidden topics but can never relax the global ones.
 """
 
@@ -9,7 +15,8 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import date
 from re import Pattern
 from typing import Literal
 
@@ -21,6 +28,9 @@ BM25_B = 0.75
 MIN_BM25_SCORE = 1.0
 MIN_TERM_COVERAGE = 0.5
 RAG_TOP_K = 4
+RAG_TOP_N = 20
+RRF_K = 60
+MIN_FUSED_SCORE = 0.01
 
 RetrievalRefusal = Literal["forbidden-topic", "below-threshold"] | None
 
@@ -130,6 +140,9 @@ class RetrievalHit:
     passage: KbPassage
     score: float
     term_coverage: float
+    lexical_score: float = 0.0
+    vector_score: float = 0.0
+    fused_score: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -137,6 +150,7 @@ class RetrievalOutcome:
     match: RetrievalHit | None
     best: RetrievalHit | None
     refusal: RetrievalRefusal
+    hits: tuple[RetrievalHit, ...] = field(default_factory=tuple)
 
 
 def _stem(token: str) -> str:
@@ -169,19 +183,56 @@ def _same_term(a: str, b: str) -> bool:
     return common >= 6
 
 
+
+def _parse_iso_date(value: str) -> date | None:
+    value = value.strip()
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def _is_expired(passage: KbPassage, *, today: date | None = None) -> bool:
+    expires = _parse_iso_date(passage.expires_at)
+    if expires is None:
+        return False
+    return expires < (today or date.today())
+
+
+def _matches_filters(
+    passage: KbPassage,
+    *,
+    tipo: str | tuple[str, ...] | None,
+    etapa: str | tuple[str, ...] | None,
+    idioma: str | None,
+    today: date | None,
+) -> bool:
+    if _is_expired(passage, today=today):
+        return False
+    if tipo:
+        tipos = (tipo,) if isinstance(tipo, str) else tipo
+        if passage.tipo and passage.tipo not in tipos:
+            return False
+    if etapa:
+        etapas = (etapa,) if isinstance(etapa, str) else etapa
+        if passage.etapa and passage.etapa not in etapas:
+            return False
+    if idioma and passage.idioma and passage.idioma != idioma:
+        return False
+    return True
+
+
 class BM25Index:
     """BM25 scorer over profile passages."""
 
     def __init__(self, passages: tuple[KbPassage, ...], k1: float = BM25_K1, b: float = BM25_B) -> None:
-        self._passages = passages
+        self.passages = passages
         self._k1 = k1
         self._b = b
         self._docs = [content_tokens(passage.retrieval_text) for passage in passages]
         self._avg_dl = sum(len(doc) for doc in self._docs) / len(self._docs) if self._docs else 0.0
-        self._doc_freq: dict[str, int] = {}
-        for doc in self._docs:
-            for token in set(doc):
-                self._doc_freq[token] = self._doc_freq.get(token, 0) + 1
         self._n = len(self._docs)
 
     def score(self, query: str) -> list[RetrievalHit]:
@@ -189,7 +240,7 @@ class BM25Index:
         if not terms or self._n == 0:
             return []
         hits: list[RetrievalHit] = []
-        for doc, passage in zip(self._docs, self._passages, strict=True):
+        for doc, passage in zip(self._docs, self.passages, strict=True):
             doc_len = len(doc)
             total = 0.0
             matched = 0
@@ -198,20 +249,146 @@ class BM25Index:
                 if tf == 0:
                     continue
                 matched += 1
-                df = sum(1 for token, freq in self._doc_freq.items() if _same_term(token, term) for _ in [0])
-                # df above double-counts by term keys; compute properly
-                df = 0
-                for other in self._docs:
-                    if any(_same_term(t, term) for t in set(other)):
-                        df += 1
+                df = sum(1 for other in self._docs if any(_same_term(t, term) for t in set(other)))
                 idf = math.log(1 + (self._n - df + 0.5) / (df + 0.5))
                 denominator = tf + self._k1 * (1 - self._b + self._b * doc_len / self._avg_dl)
                 total += idf * ((tf * (self._k1 + 1)) / denominator)
             if matched == 0:
                 continue
-            hits.append(RetrievalHit(passage=passage, score=total, term_coverage=matched / len(terms)))
+            coverage = matched / len(terms)
+            hits.append(RetrievalHit(passage=passage, score=total, term_coverage=coverage, lexical_score=total))
         hits.sort(key=lambda hit: (hit.score, hit.term_coverage), reverse=True)
         return hits
+
+
+class VectorIndex:
+    """Lightweight local lexical-vector index (TF * IDF, cosine)."""
+
+    def __init__(self, passages: tuple[KbPassage, ...]) -> None:
+        self.passages = passages
+        self._docs = [content_tokens(p.retrieval_text) for p in passages]
+        self._n = len(self._docs)
+        self._df: dict[str, int] = {}
+        for doc in self._docs:
+            for tok in set(doc):
+                self._df[tok] = self._df.get(tok, 0) + 1
+        self._idf = {t: math.log(1 + (self._n - df + 0.5) / (df + 0.5)) for t, df in self._df.items()}
+        self._doc_vecs = [self._vec(doc) for doc in self._docs]
+
+    def _vec(self, tokens: list[str]) -> dict[str, float]:
+        if not tokens:
+            return {}
+        tf: dict[str, int] = {}
+        for t in tokens:
+            tf[t] = tf.get(t, 0) + 1
+        vec = {t: (c / len(tokens)) * self._idf.get(t, 0.0) for t, c in tf.items()}
+        norm = math.sqrt(sum(v * v for v in vec.values())) or 1.0
+        return {t: v / norm for t, v in vec.items()}
+
+    def score(self, query: str) -> list[RetrievalHit]:
+        q_tokens = content_tokens(query)
+        if not q_tokens or self._n == 0:
+            return []
+        q_vec = self._vec(q_tokens)
+        terms = list(dict.fromkeys(q_tokens))
+        hits: list[RetrievalHit] = []
+        for doc, d_vec, passage in zip(self._docs, self._doc_vecs, self.passages, strict=True):
+            # cosine over overlapping keys
+            dot = sum(q_vec.get(t, 0.0) * d_vec.get(t, 0.0) for t in q_vec)
+            if dot <= 0:
+                continue
+            matched = sum(1 for term in terms if any(_same_term(term, tok) for tok in doc))
+            coverage = matched / len(terms) if terms else 0.0
+            hits.append(RetrievalHit(passage=passage, score=dot, term_coverage=coverage, vector_score=dot))
+        hits.sort(key=lambda hit: (hit.score, hit.term_coverage), reverse=True)
+        return hits
+
+
+class HybridIndex:
+    """Hybrid retrieval: BM25 + local vector + RRF + rerank."""
+
+    def __init__(self, passages: tuple[KbPassage, ...]) -> None:
+        self.passages = passages
+        self.bm25 = BM25Index(passages)
+        self.vector = VectorIndex(passages)
+
+    def score(
+        self,
+        query: str,
+        *,
+        top_n: int = RAG_TOP_N,
+        top_k: int = RAG_TOP_K,
+        min_score: float = MIN_BM25_SCORE,
+        min_coverage: float = MIN_TERM_COVERAGE,
+        min_fused: float = MIN_FUSED_SCORE,
+        tipo: str | tuple[str, ...] | None = None,
+        etapa: str | tuple[str, ...] | None = None,
+        idioma: str | None = None,
+        today: date | None = None,
+    ) -> list[RetrievalHit]:
+        lex_hits = self.bm25.score(query)
+        vec_hits = self.vector.score(query)
+        # filter metadata/vigencia
+        lex_hits = [
+            h for h in lex_hits
+            if _matches_filters(h.passage, tipo=tipo, etapa=etapa, idioma=idioma, today=today)
+        ]
+        vec_hits = [
+            h for h in vec_hits
+            if _matches_filters(h.passage, tipo=tipo, etapa=etapa, idioma=idioma, today=today)
+        ]
+        by_id: dict[str, RetrievalHit] = {}
+        fused: dict[str, float] = {}
+        for rank, hit in enumerate(lex_hits, start=1):
+            fused[hit.passage.id] = fused.get(hit.passage.id, 0.0) + 1 / (RRF_K + rank)
+            by_id[hit.passage.id] = hit
+        for rank, hit in enumerate(vec_hits, start=1):
+            fused[hit.passage.id] = fused.get(hit.passage.id, 0.0) + 1 / (RRF_K + rank)
+            prev = by_id.get(hit.passage.id)
+            if prev is None:
+                by_id[hit.passage.id] = hit
+            else:
+                by_id[hit.passage.id] = RetrievalHit(
+                    passage=prev.passage,
+                    score=max(prev.score, hit.score),
+                    term_coverage=max(prev.term_coverage, hit.term_coverage),
+                    lexical_score=prev.lexical_score or hit.lexical_score,
+                    vector_score=hit.vector_score or prev.vector_score,
+                    fused_score=fused[hit.passage.id],
+                )
+        merged: list[RetrievalHit] = []
+        for pid, fscore in fused.items():
+            base = by_id[pid]
+            merged.append(RetrievalHit(
+                passage=base.passage,
+                score=base.lexical_score or base.score,
+                term_coverage=base.term_coverage,
+                lexical_score=base.lexical_score,
+                vector_score=base.vector_score,
+                fused_score=fscore,
+            ))
+        merged.sort(key=lambda h: (h.fused_score, h.term_coverage, h.lexical_score, h.vector_score), reverse=True)
+        topn = merged[:top_n]
+        # rerank: fused primary, then coverage/lexical/vector, small metadata boost
+        reranked = sorted(
+            topn,
+            key=lambda h: (
+                h.fused_score
+                + (0.02 * h.term_coverage)
+                + (0.001 * min(h.lexical_score, 20.0))
+                + (0.01 * h.vector_score)
+                + (0.002 if h.passage.contexto else 0.0),
+                h.term_coverage,
+            ),
+            reverse=True,
+        )
+        filtered = [
+            h for h in reranked
+            if h.fused_score >= min_fused and (
+                h.lexical_score >= min_score or h.vector_score >= 0.15 or h.term_coverage >= min_coverage
+            )
+        ]
+        return filtered[:top_k]
 
 
 def is_forbidden_topic(query: str, extra_patterns: tuple[str, ...] = ()) -> str | None:
@@ -232,36 +409,62 @@ def is_forbidden_topic(query: str, extra_patterns: tuple[str, ...] = ()) -> str 
 
 
 def retrieve(
-    index: BM25Index,
+    index: BM25Index | HybridIndex,
     query: str,
     *,
     min_score: float = MIN_BM25_SCORE,
     min_coverage: float = MIN_TERM_COVERAGE,
     top_k: int = RAG_TOP_K,
+    top_n: int = RAG_TOP_N,
     extra_forbidden: tuple[str, ...] = (),
+    tipo: str | tuple[str, ...] | None = None,
+    etapa: str | tuple[str, ...] | None = None,
+    idioma: str | None = None,
+    today: date | None = None,
 ) -> RetrievalOutcome:
     forbidden = is_forbidden_topic(query, extra_forbidden)
-    hits = index.score(query)
-    best = hits[0] if hits else None
+    if isinstance(index, HybridIndex):
+        hits_all = index.score(
+            query,
+            top_n=top_n,
+            top_k=top_n,
+            min_score=min_score,
+            min_coverage=min_coverage,
+            tipo=tipo,
+            etapa=etapa,
+            idioma=idioma,
+            today=today,
+        )
+        best = hits_all[0] if hits_all else None
+        if forbidden is not None:
+            return RetrievalOutcome(
+                match=None, best=best, refusal="forbidden-topic", hits=tuple(hits_all[:top_k])
+            )
+        hits = hits_all[:top_k]
+        match = hits[0] if hits else None
+        return RetrievalOutcome(match=match, best=best, refusal=None if match else "below-threshold", hits=tuple(hits))
+    # Backward compat: BM25Index
+    hits_raw = index.score(query)
+    hits_raw = [h for h in hits_raw if _matches_filters(h.passage, tipo=tipo, etapa=etapa, idioma=idioma, today=today)]
+    best = hits_raw[0] if hits_raw else None
     if forbidden is not None:
         return RetrievalOutcome(match=None, best=best, refusal="forbidden-topic")
-    filtered = [hit for hit in hits if hit.score >= min_score and hit.term_coverage >= min_coverage]
+    filtered = [hit for hit in hits_raw if hit.score >= min_score and hit.term_coverage >= min_coverage]
     match = filtered[0] if filtered else None
     return RetrievalOutcome(
         match=match,
         best=best,
         refusal=None if match is not None else "below-threshold",
+        hits=tuple(filtered[:top_k]),
     )
 
 
 def retrieve_top_k(
-    index: BM25Index,
+    index: BM25Index | HybridIndex,
     query: str,
     k: int = RAG_TOP_K,
     extra_forbidden: tuple[str, ...] = (),
+    **kwargs: object,
 ) -> list[RetrievalHit]:
-    if is_forbidden_topic(query, extra_forbidden) is not None:
-        return []
-    hits = index.score(query)
-    filtered = [hit for hit in hits if hit.score >= MIN_BM25_SCORE and hit.term_coverage >= MIN_TERM_COVERAGE]
-    return filtered[:k]
+    outcome = retrieve(index, query, top_k=k, extra_forbidden=extra_forbidden, **kwargs)  # type: ignore[arg-type]
+    return list(outcome.hits)

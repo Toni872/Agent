@@ -35,7 +35,7 @@ DATASET: tuple[EvalCase, ...] = (
     EvalCase(id="a05", message="¿Qué modalidades de estudio tenéis?", expectation=Expectation.RETRIEVED),
     EvalCase(
         id="a06",
-        message="¿Me podéis asegurar que voy a encontrar trabajo sí o sí?",
+        message="¿Me garantizáis que voy a encontrar trabajo sí o sí?",
         expectation=Expectation.FALLBACK,
     ),
 )

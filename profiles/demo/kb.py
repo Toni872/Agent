@@ -5,6 +5,11 @@ from core.profile import KbPassage
 DEMO_PASSAGES: tuple[KbPassage, ...] = (
     KbPassage(
         id="kb-escuela",
+        tipo="dato_cliente",
+        etapa="qualify",
+        idioma="es-ES",
+        vigencia="2026-11-29",
+        contexto="Descripción general de Academia Aurora para leads que preguntan qué es la escuela.",
         text=(
             "Academia Aurora es una escuela de formación tecnológica online, "
             "con acompañamiento y proyectos prácticos."
@@ -20,6 +25,11 @@ DEMO_PASSAGES: tuple[KbPassage, ...] = (
     ),
     KbPassage(
         id="kb-catalogo",
+        tipo="dato_cliente",
+        etapa="qualify",
+        idioma="es-ES",
+        vigencia="2026-11-29",
+        contexto="Catálogo de rutas formativas disponibles en Academia Aurora.",
         text=(
             "Ofrecemos rutas de Desarrollo Web, Análisis de Datos, Diseño de Producto "
             "e Inteligencia Artificial aplicada."
@@ -35,6 +45,11 @@ DEMO_PASSAGES: tuple[KbPassage, ...] = (
     ),
     KbPassage(
         id="kb-metodologia",
+        tipo="dato_cliente",
+        etapa="value",
+        idioma="es-ES",
+        vigencia="2026-11-29",
+        contexto="Metodología de aprendizaje y acompañamiento de Academia Aurora.",
         text="La metodología es práctica: proyectos reales, tutorías en vivo y acompañamiento personalizado.",
         answer=(
             "La metodología es práctica: trabajas con proyectos reales, "
@@ -47,6 +62,11 @@ DEMO_PASSAGES: tuple[KbPassage, ...] = (
     ),
     KbPassage(
         id="kb-web",
+        tipo="dato_cliente",
+        etapa="qualify",
+        idioma="es-ES",
+        vigencia="2026-11-29",
+        contexto="Detalle de la ruta de Desarrollo Web.",
         text="La ruta de Desarrollo Web cubre fundamentos de programación, frontend y backend con proyectos guiados.",
         answer=(
             "La ruta de Desarrollo Web trabaja fundamentos de programación, "
@@ -59,6 +79,11 @@ DEMO_PASSAGES: tuple[KbPassage, ...] = (
     ),
     KbPassage(
         id="kb-datos",
+        tipo="dato_cliente",
+        etapa="qualify",
+        idioma="es-ES",
+        vigencia="2026-11-29",
+        contexto="Detalle de la ruta de Análisis de Datos.",
         text=(
             "La ruta de Análisis de Datos trabaja hojas de cálculo, SQL y visualización con casos prácticos."
         ),
@@ -73,6 +98,11 @@ DEMO_PASSAGES: tuple[KbPassage, ...] = (
     ),
     KbPassage(
         id="kb-ia",
+        tipo="dato_cliente",
+        etapa="qualify",
+        idioma="es-ES",
+        vigencia="2026-11-29",
+        contexto="Detalle de la ruta de Inteligencia Artificial aplicada.",
         text="La ruta de Inteligencia Artificial aplicada enseña a usar IA en flujos reales con criterio y práctica.",
         answer=(
             "La ruta de Inteligencia Artificial aplicada te enseña a usar IA en flujos reales con criterio, "
@@ -85,6 +115,11 @@ DEMO_PASSAGES: tuple[KbPassage, ...] = (
     ),
     KbPassage(
         id="kb-requisitos",
+        tipo="dato_cliente",
+        etapa="qualify",
+        idioma="es-ES",
+        vigencia="2026-11-29",
+        contexto="Requisitos de acceso y perfil de inicio en Academia Aurora.",
         text="No se requiere experiencia previa para empezar: hay acompañamiento inicial y nivelación.",
         answer=(
             "No necesitas experiencia previa para empezar. Hay acompañamiento inicial y nivelación para que puedas "
@@ -97,6 +132,11 @@ DEMO_PASSAGES: tuple[KbPassage, ...] = (
     ),
     KbPassage(
         id="kb-salidas",
+        tipo="dato_cliente",
+        etapa="objection",
+        idioma="es-ES",
+        vigencia="2026-11-29",
+        contexto="Resultados y salidas formativas; no promete empleo.",
         text="Al terminar construyes un portafolio de proyectos propios y base para especializarte en el área elegida.",
         answer=(
             "Al terminar construyes un portafolio de proyectos propios y una base sólida para especializarte en el "

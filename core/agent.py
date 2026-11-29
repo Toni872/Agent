@@ -16,7 +16,7 @@ from core.profile import Profile
 from core.redaction import redact
 from core.retrieval import (
     RAG_TOP_K,
-    BM25Index,
+    HybridIndex,
     RetrievalHit,
     is_forbidden_topic,
     retrieve,
@@ -126,7 +126,7 @@ class ConversationEngine:
     ) -> None:
         self.profile = profile
         self.store: SessionStore = store or InMemorySessionStore()
-        self.index = BM25Index(profile.passages)
+        self.index = HybridIndex(profile.passages)
         self._turn_started: float | None = None
         self.llm: LLMClient = llm or NoopLLM()
         self._system_prompt = self._build_system_prompt()

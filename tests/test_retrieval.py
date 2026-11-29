@@ -1,7 +1,9 @@
 """Tests for BM25 retrieval and thresholds."""
 
+from datetime import date
+
 from core.profile import KbPassage
-from core.retrieval import RAG_TOP_K, BM25Index, retrieve
+from core.retrieval import RAG_TOP_K, BM25Index, HybridIndex, retrieve
 
 
 def test_bm25_ranks_relevant_passage_first() -> None:
@@ -40,3 +42,62 @@ def test_forbidden_topic_returns_refusal() -> None:
 
 def test_top_k_default() -> None:
     assert RAG_TOP_K == 4
+
+
+def test_hybrid_filters_expired_and_by_tipo_etapa() -> None:
+    passages = (
+        KbPassage(
+            id="fresh",
+            text="curso de desarrollo web con proyectos",
+            tipo="dato_cliente",
+            etapa="qualify",
+            vigencia="2026-11-01",
+        ),
+        KbPassage(
+            id="expired",
+            text="curso de desarrollo web antiguo",
+            tipo="dato_cliente",
+            etapa="qualify",
+            vigencia="2024-01-01",
+            expires_at="2025-01-01",
+        ),
+        KbPassage(
+            id="legal",
+            text="curso de desarrollo web legal",
+            tipo="legal",
+            etapa="qualify",
+            vigencia="2026-11-01",
+        ),
+    )
+    index = HybridIndex(passages)
+    out = retrieve(
+        index,
+        "curso desarrollo web",
+        today=date(2026, 11, 29),
+        tipo="dato_cliente",
+        etapa="qualify",
+    )
+    ids = {h.passage.id for h in out.hits}
+    assert "fresh" in ids
+    assert "expired" not in ids
+    assert "legal" not in ids
+
+
+def test_hybrid_rrf_prefers_lexical_exact_match() -> None:
+    passages = (
+        KbPassage(
+            id="exact",
+            text="precio especial DAT-99 referencia ABC123",
+            answer="referencia exacta ABC123",
+            keywords=("abc123",),
+        ),
+        KbPassage(
+            id="semantic",
+            text="información general sobre formación y rutas de aprendizaje",
+            answer="contenido general formativo",
+        ),
+    )
+    index = HybridIndex(passages)
+    out = retrieve(index, "ABC123", extra_forbidden=())
+    assert out.match is not None
+    assert out.match.passage.id == "exact"
