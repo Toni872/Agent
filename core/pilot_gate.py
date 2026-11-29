@@ -40,21 +40,17 @@ def _check_content(profile: Profile) -> bool:
 
 
 def _retrieval_golden_set_ok(profile: Profile) -> bool:
-    """Small deterministic retrieval golden set (guide §7.6 baseline)."""
-    from core.retrieval import HybridIndex, retrieve
+    """Deterministic retrieval golden set (guide §7.6 baseline)."""
+    from pathlib import Path
 
-    index = HybridIndex(profile.passages)
-    cases = [
-        ("¿Qué cursos tenéis?", "kb-catalogo"),
-        ("¿Cómo son las clases y tutorías?", "kb-metodologia"),
-        ("Quiero aprender desarrollo web", "kb-web"),
-        ("Puedo empezar desde cero sin experiencia", "kb-requisitos"),
-    ]
-    for query, expected in cases:
-        out = retrieve(index, query)
-        if out.match is None or out.match.passage.id != expected:
-            return False
-    return True
+    from core.retrieval_eval import load_retrieval_golden, run_retrieval_golden
+
+    golden = Path("profiles") / profile.name / "evals" / "retrieval_golden.jsonl"
+    cases = load_retrieval_golden(golden)
+    if not cases:
+        return False
+    results = run_retrieval_golden(profile, cases)
+    return all(r.passed for r in results)
 
 
 async def _run(profile_name: str) -> int:

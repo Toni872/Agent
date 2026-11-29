@@ -1,0 +1,6 @@
+{"query":"¿Qué cursos tenéis?","expected_id":"DAT-02","tipo":"dato_cliente"}
+{"query":"¿Cómo son las clases y tutorías?","expected_id":"DAT-03","tipo":"dato_cliente"}
+{"query":"Quiero aprender desarrollo web","expected_id":"DAT-04","tipo":"dato_cliente"}
+{"query":"Puedo empezar desde cero sin experiencia","expected_id":"DAT-07","tipo":"dato_cliente"}
+{"query":"¿Qué aprendo en análisis de datos?","expected_id":"DAT-05","tipo":"dato_cliente"}
+{"query":"Tenéis formación en inteligencia artificial","expected_id":"DAT-06","tipo":"dato_cliente"}
