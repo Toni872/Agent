@@ -22,3 +22,10 @@ jobs:
         run: uv run pytest -q
       - name: Pilot gate (eval + retrieval golden set)
         run: uv run python -m core.pilot_gate demo
+      - name: Upload eval reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-reports
+          path: reports/
+          if-no-files-found: warn
