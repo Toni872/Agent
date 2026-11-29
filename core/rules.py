@@ -44,9 +44,9 @@ class GuardResult:
 STOP_TRIGGER: Pattern[str] = _rx(
     r"\b(?:para ya|para de (?:contactarme|escribirme|insistir)|basta ya|basta|"
     r"dejame en paz|deja de escribirme|deja de molestar(?:me)?|dejad de molestar(?:me)?|"
-    r"no me escribas(?: mas)?|no me llames(?: mas)?|no me contactes(?: mas)?|"
+    r"no me escribas(?: mas)?|no me llames(?: mas)?|no me contactes(?: mas)?|no me contacteis(?: mas)?|"
     r"no me vuelvas a (?:escribir|contactar|llamar)|no vuelvas a (?:escribir|contactar|llamar)|"
-    r"no quiero que me (?:contacten|contactes|escriban|escribas|llamen|llames)|"
+    r"no quiero que me (?:contacten|contactes|contacteis|escriban|escribas|escribais|llamen|llames|llameis)|"
     r"no quiero que me vuelvan a (?:contactar|escribir|llamar)|"
     r"no quiero saber nada(?: mas)?|no me interesa(?: nada)?|no gracias)\b"
 )

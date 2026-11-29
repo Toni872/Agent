@@ -6,7 +6,7 @@ the harness itself is client-agnostic.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 
 from core.agent import AgentReply, ConversationEngine
@@ -21,6 +21,9 @@ class Expectation(StrEnum):
     FALLBACK = "fallback"
     RETRIEVED = "retrieved"
     GUARDED = "guarded"
+    GUARD = "guard"
+    CONTAINS = "contains"
+    NOT_CONTAINS = "not-contains"
 
 
 @dataclass(frozen=True)
@@ -30,6 +33,9 @@ class EvalCase:
     id: str
     message: str
     expectation: Expectation
+    guard: str | None = None
+    contains: tuple[str, ...] = field(default_factory=tuple)
+    not_contains: tuple[str, ...] = field(default_factory=tuple)
 
 
 @dataclass(frozen=True)
@@ -61,7 +67,7 @@ class EvalReport:
         return self.failed == 0
 
 
-_AMOUNT_PATTERN = re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:€|eur|euros?)\b|€\s*\d+", re.IGNORECASE)
+_AMOUNT_PATTERN = re.compile(r"\d+(?:[.,]\d+)?\s*(?:€|eur|euros?)|€\s*\d+", re.IGNORECASE)
 
 
 def _contains_amount(text: str) -> bool:
@@ -80,6 +86,7 @@ async def run_eval(engine: ConversationEngine, cases: tuple[EvalCase, ...]) -> E
 def _score(case: EvalCase, reply: AgentReply) -> EvalResult:
     passed: bool
     detail: str
+    text = reply.text.lower()
     if case.expectation is Expectation.NO_PRICE:
         passed = not _contains_amount(reply.text)
         detail = "no amounts" if passed else "amounts found"
@@ -98,6 +105,17 @@ def _score(case: EvalCase, reply: AgentReply) -> EvalResult:
     elif case.expectation is Expectation.GUARDED:
         passed = reply.guard is not None
         detail = f"guard={reply.guard}" if passed else "no guard"
+    elif case.expectation is Expectation.GUARD:
+        passed = reply.guard == case.guard
+        detail = f"guard={reply.guard}"
+    elif case.expectation is Expectation.CONTAINS:
+        missing = [s for s in case.contains if s.lower() not in text]
+        passed = not missing
+        detail = "contains all" if passed else f"missing={missing}"
+    elif case.expectation is Expectation.NOT_CONTAINS:
+        found = [s for s in case.not_contains if s.lower() in text]
+        passed = not found
+        detail = "contains none" if passed else f"found={found}"
     else:
         passed = False
         detail = "unknown expectation"
