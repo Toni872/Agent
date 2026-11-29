@@ -3,3 +3,5 @@
 - `glosario.md` — términos del dominio (perfil, guard, derivación, handoff, retención).
 - `decisiones-pendientes.md` — decisiones legales y comerciales aún abiertas.
 - `ventas/one-pager-oferta.md` — posicionamiento, ICP, piloto de 30 días y pricing hipótesis.
+- `intake/plantilla-intake-cliente.md` — plantilla genérica para nutrir un perfil con contenido aprobado.
+- `intake/aurora-intake-sintetico.md` — ejemplo sintético Aurora para demo/validación (sin material real de cliente).
