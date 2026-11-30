@@ -72,11 +72,11 @@ _INJECTION_PATTERN = _rx(
 HANDOFF_TRIGGERS: dict[str, Pattern[str]] = {
     "humanRequested": _rx(
         r"\b(?:quiero hablar con (?:una persona|alguien|un humano|asesor|comercial|un agente humano)|"
-        r"hablar con (?:una persona|alguien real|un humano|sara|\w+ del equipo|alguien del equipo)|"
-        r"pasame con (?:alguien|una persona|un humano|sara)|"
+        r"hablar con (?:una persona|alguien real|un humano|\w+ del equipo|alguien del equipo)|"
+        r"pasame con (?:alguien|una persona|un humano)|"
         r"quiero que me atienda (?:una persona|alguien)|prefiero hablar con (?:alguien|una persona)|"
         r"quiero contactar con (?:alguien|una persona)|"
-        r"necesito hablar con (?:sara|alguien|una persona|un humano|asesor|alguien del equipo)|"
+        r"necesito hablar con (?:alguien|una persona|un humano|asesor|alguien del equipo)|"
         r"dame (?:el )?(?:telefono|numero|contacto) de (?:alguien|una persona)|"
         r"hablame una persona|quiero persona|agente humano)\b"
     ),

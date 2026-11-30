@@ -255,6 +255,8 @@ class ConversationEngine:
     def _detect_escalation(self, folded: str, message: str) -> str | None:
         if HANDOFF_TRIGGERS["humanRequested"].search(folded):
             return "human_requested"
+        if self._mentions_handoff_recipient(folded):
+            return "human_requested"
         if acceptance_confirmed(folded) or moment_confirmed(folded) or extract_spanish_phone(message):
             return "call_accepted"
         if ESCALATION_TRIGGERS["complaint"].search(folded):
@@ -262,6 +264,19 @@ class ConversationEngine:
         if ESCALATION_TRIGGERS["sensitiveTopic"].search(folded):
             return "sensitive_topic"
         return None
+
+    def _mentions_handoff_recipient(self, folded: str) -> bool:
+        recipient = normalize_es(self.profile.content.handoff_recipient)
+        if not recipient:
+            return False
+        r = re.escape(recipient)
+        return bool(
+            re.search(
+                rf"\b(?:hablar|hablo|habla|pasame|ponme|atendeme|contactar|llamar|llamame)\b[^\n]{{0,40}}\b{r}\b"
+                rf"|\b{r}\b[^\n]{{0,40}}\b(?:hablar|llamar|contactar|atender)\b",
+                folded,
+            )
+        )
 
     async def _fire_handoff(self, session_id: str, reason: str, message: str, state: Any) -> AgentReply:
         templates = {
