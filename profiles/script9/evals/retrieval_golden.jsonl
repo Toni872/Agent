@@ -6,3 +6,8 @@
 {"query":"¿Hacéis scripts a medida?","expected_id":"DAT-06","tipo":"dato_cliente"}
 {"query":"¿Con qué CRM os integráis?","expected_id":"DAT-07","tipo":"dato_cliente"}
 {"query":"¿Cuánto tarda la implementación?","expected_id":"DAT-08","tipo":"dato_cliente"}
+{"query":"Necesito automatizar PDFs y contratos","expected_id":"DAT-09","tipo":"dato_cliente"}
+{"query":"¿Hacéis soporte de atención al cliente 24/7?","expected_id":"DAT-10","tipo":"dato_cliente"}
+{"query":"¿Construís cuadros de mando y dashboards?","expected_id":"DAT-11","tipo":"dato_cliente"}
+{"query":"¿Integráis WhatsApp Business con el CRM?","expected_id":"DAT-12","tipo":"dato_cliente"}
+{"query":"¿Cuál es vuestro cliente ideal?","expected_id":"DAT-13","tipo":"dato_cliente"}

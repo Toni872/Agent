@@ -83,4 +83,17 @@ SCRIPT9_CONTENT = ApprovedContent(
         "Prefiero que te lo confirme Antonio antes de decirte algo incorrecto. "
         "¿Te parece si te paso con él?"
     ),
+    follow_ups=(
+        "¿Qué proceso o tarea te gustaría automatizar primero?",
+        "¿Qué herramientas usas hoy para eso (CRM, Excel, correo...)?",
+        "¿Cuánto volumen manejas, más o menos, por semana?",
+        "¿Cuándo te gustaría tenerlo funcionando?",
+        "¿Esto lo decides tú o lo comentarías con alguien más de tu equipo?",
+    ),
+    call_questions=(
+        "Por lo que me cuentas, creo que esto puede encajarte. "
+        "¿Prefieres que te envíe más información por aquí o que Antonio te llame unos minutos?",
+        "¿Prefieres que lo veamos por aquí con calma o que Antonio te lo cuente en una llamada corta?",
+        "Cuando quieras avanzar, ¿te lo cuento por aquí o prefieres que te contacte Antonio?",
+    ),
 )
