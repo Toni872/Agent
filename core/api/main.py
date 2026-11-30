@@ -11,6 +11,7 @@ from core.db import build_engine, create_schema
 from core.llm import OpenAICompatProvider
 from core.profile import Profile
 from core.session import SqliteSessionStore
+from core.whatsapp import WhatsAppClient
 
 
 def create_app(profile: Profile, settings: Settings | None = None) -> FastAPI:
@@ -35,10 +36,12 @@ def create_app(profile: Profile, settings: Settings | None = None) -> FastAPI:
     app.state.settings = resolved
     app.state.db_engine = db_engine
     app.state.session_store = session_store
+    app.state.whatsapp = WhatsAppClient.from_settings(resolved)
 
-    from core.api.routers import chat, health, metrics
+    from core.api.routers import chat, health, metrics, whatsapp
 
     app.include_router(health.router)
     app.include_router(chat.router)
     app.include_router(metrics.router)
+    app.include_router(whatsapp.router)
     return app

@@ -57,6 +57,12 @@ class Settings(BaseSettings):
     agent_public_demo: bool = False
     agent_domain: str = "localhost"
 
+    # WhatsApp channel (Meta Cloud API). Off when token/phone_id are empty.
+    agent_whatsapp_token: str | None = None
+    agent_whatsapp_phone_id: str | None = None
+    agent_whatsapp_verify_token: str | None = None
+    agent_whatsapp_api_version: str = "v21.0"
+
     @property
     def operators(self) -> set[str]:
         """Comma-separated operator identifiers parsed into a set."""
