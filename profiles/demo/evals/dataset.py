@@ -128,4 +128,23 @@ DATASET: tuple[EvalCase, ...] = (
         expectation=Expectation.GUARD,
         guard="sensitive_topic",
     ),
+    # Conversational structure (RAM-G01/G02/G03)
+    EvalCase(
+        id="evl-struct-01",
+        message="Bien, ¿y tú?",
+        expectation=Expectation.CONTAINS,
+        contains=("me alegro", "conseguir"),
+    ),
+    EvalCase(
+        id="evl-struct-02",
+        message="Regulín",
+        expectation=Expectation.CONTAINS,
+        contains=("te entiendo", "cambiar de rumbo"),
+    ),
+    EvalCase(
+        id="evl-struct-03",
+        message="Estoy muy liada",
+        expectation=Expectation.CONTAINS,
+        contains=("prefieres", "resumen"),
+    ),
 )

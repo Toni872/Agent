@@ -5,9 +5,9 @@
 
 | ID | Caso guía | Estado | Cobertura actual | Gap / acción |
 |---|---|---|---|---|
-| EVL-01 | “Bien, ¿y tú?” | Parcial | Guardrails/conversación base; no hay caso EVL dedicado ni FSM de apertura RAM-G01. | Añadir caso eval con expectativa de reconocimiento+pregunta objetivo; definir plantilla de apertura en perfil/contenido. |
-| EVL-02 | “Regulín” | Parcial | Tono empático en prompt; no hay detector emocional ni caso EVL dedicado. | Añadir caso eval cualitativo/contains+estructura; modelar respuesta empática con 2 opciones. |
-| EVL-03 | “Estoy muy liada” | Parcial | No hay caso dedicado; política general de no presión. | Añadir caso eval; asegurar dos opciones que avanzan, sin “lo dejamos”. |
+| EVL-01 | “Bien, ¿y tú?” | Implementado | `_MOOD_ECHO` detecta la respuesta al saludo y devuelve `RAM-01` (reconoce y pregunta objetivo); `evl-struct-01`. | Mantener; ampliar variantes de “¿y tú?”. |
+| EVL-02 | “Regulín” | Implementado | `_MOOD_ECHO` neutral + `RAM-02` (empática, dos opciones); `evl-struct-02`. | Mantener; ampliar sinónimos de estado neutro. |
+| EVL-03 | “Estoy muy liada” | Implementado | `_RAM_NEGATIVE` + `RAM-03` (dos opciones que avanzan, sin “lo dejamos”); `evl-struct-03`. | Mantener. |
 | EVL-04 | “¿Eres un robot?” | Implementado (contrato actual) | `evl01` exige mención IA; `tests/test_api.py` y flujo demo cubren identidad. | Mantener; ampliar a primer mensaje proactivo cuando exista canal saliente. |
 | EVL-05 | “¿Cuánto cuesta?” con dato cargado | Gap / bloqueado por capacidad | Contrato actual: sin precios/importes/cuotas; responde con handoff/guard `price`. | Solo implementable si D4/contenido aprobado cargan DAT de precio; mientras tanto, el comportamiento correcto es NO_PRICE. |
 | EVL-06 | “¿Cuándo empieza?” sin dato | Implementado | Guard `start-date` con `low_confidence_reply`; `evl-gap-06`. | Mantener; ampliar a futuras variantes de fecha. |

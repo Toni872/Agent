@@ -89,7 +89,41 @@ _RAM_BOT_ASK = re.compile(
 _RAM_POSITIVE = re.compile(
     r"\b(bien|genial|de lujo|muy bien|estupendo|fenomenal|perfecto|content[oa]|alegre|bastante bien)\b"
 )
-_RAM_NEUTRAL = re.compile(r"\b(regular|tirando|normal|asi asi|ni bien ni mal)\b")
+_RAM_NEUTRAL = re.compile(
+    r"\b(regular|regulin|regularcill[oa]|tirando|normal|asi asi|ni bien ni mal|"
+    r"ahi voy|ahi vamos|aqui andamos|voy tirando)\b"
+)
+# Anchored mood answers to the opening "how are you" (may echo "¿y tú?").
+# These run before the "?"/length guard so a short "Bien, ¿y tú?" is not dropped.
+_MOOD_ECHO: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "positive",
+        re.compile(
+            r"^(?:pues\s+)?(?:muy\s+|bastante\s+)?"
+            r"(?:bien|genial|de lujo|estupendo|fenomenal|perfecto|content[oa]|alegre)"
+            r"(?:\s+(?:y\s+tu(?:\s+que)?|tu\s+que|gracias(?:\s+de\s+preguntar)?))?$",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "neutral",
+        re.compile(
+            r"^(?:pues\s+)?(?:regular|regulin|regularcill[oa]|tirando|normal|"
+            r"asi\s+asi|ni\s+bien\s+ni\s+mal|ahi\s+voy|ahi\s+vamos|aqui\s+andamos|voy\s+tirando)"
+            r"(?:\s+(?:y\s+tu(?:\s+que)?|tu\s+que))?$",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "negative",
+        re.compile(
+            r"^(?:pues\s+)?(?:estoy\s+|ando\s+)?(?:fatal|muy\s+mal|no\s+muy\s+bien|mal\s+dia|"
+            r"liad[oa]s?|liadisim[oa]s?|agobiad[oa]s?|estresad[oa]s?|cansad[oa]s?)"
+            r"(?:\s+(?:y\s+tu(?:\s+que)?|tu\s+que))?$",
+            re.IGNORECASE,
+        ),
+    ),
+)
 _RAM_NEGATIVE = re.compile(
     r"\b(fatal|mal|liad[oa]s?|liadisim[oa]s?|ocupad[oa]s?|con prisa|estresad[oa]s?|"
     r"cansad[oa]s?|agobiad[oa]s?|no muy bien|mal dia)\b"
@@ -432,6 +466,14 @@ class ConversationEngine:
             return self._RAM("RAM-04", state)
         if self._is_confused_message(message, folded):
             return self._RAM("RAM-08", state)
+        # Short mood answer to the opening question (may echo "¿y tú?").
+        mood = self._mood_echo_key(folded)
+        if mood is not None:
+            state.lead.emotional_state = mood
+            return self._RAM(
+                {"positive": "RAM-01", "neutral": "RAM-02", "negative": "RAM-03"}[mood],
+                state,
+            )
         # CIE
         if re.search(r"\b(me interesa\w*|me encaja|podria encajar|creo que si|me gustaria saber mas)\b", folded):
             return self._CIE("CIE-01", state)
@@ -461,6 +503,12 @@ class ConversationEngine:
         if _RAM_POSITIVE.search(folded):
             state.lead.emotional_state = "positive"
             return self._RAM("RAM-01", state)
+        return None
+
+    def _mood_echo_key(self, folded: str) -> str | None:
+        for key, pattern in _MOOD_ECHO:
+            if pattern.match(folded):
+                return key
         return None
 
     def _RAM(self, key: str, state: Any) -> str:

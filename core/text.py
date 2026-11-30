@@ -4,7 +4,7 @@ import re
 import unicodedata
 
 _WHITESPACE = re.compile(r"\s+")
-_PUNCTUATION = re.compile(r"[�?�!.,;:()\"'\u201c\u201d\u00ab\u00bb\[\]]")
+_PUNCTUATION = re.compile(r"[¿?¡!.,;:()\"'\u201c\u201d\u00ab\u00bb\[\]]")
 _NON_ALNUM = re.compile(r"[\W_]+", re.UNICODE)
 
 
