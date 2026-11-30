@@ -10,6 +10,7 @@ from core.profile import ApprovedContent
 SCRIPT9_CONTENT = ApprovedContent(
     product_name="Script9",
     formation_name="Script9 — Agente Comercial 360 para pymes B2B",
+    agent_role="el agente comercial de Script9",
     company_presentation=(
         "Script9 es el agente comercial 360 para pymes B2B que venden por WhatsApp y web. "
         "Capta cada lead, lo cualifica con tu cliente ideal y agenda la reunión "

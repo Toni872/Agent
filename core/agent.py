@@ -836,8 +836,9 @@ class ConversationEngine:
     def _build_system_prompt(self) -> str:
         c = self.profile.content
         faq = "\n".join(f"- {p.answer or p.text}" for p in self.profile.passages[:8])
+        role = c.agent_role or f"el asistente de {c.product_name}"
         return "\n".join([
-            f"Eres el asistente de {c.product_name}. Eres una inteligencia artificial y te presentas con honestidad. "
+            f"Eres {role}. Eres una inteligencia artificial y te presentas con honestidad. "
             "Escribes como una persona cercana, empática y clara, con tuteo natural en español de España. "
             "Escuchas antes de proponer nada.",
             "",

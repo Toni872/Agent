@@ -78,6 +78,7 @@ class ApprovedContent:
     handoff_message: str
     # Optional parity/profile fields.
     formation_name: str = ""
+    agent_role: str = ""
     company_presentation: str = ""
     general_description: str = ""
     methodology: str = ""
