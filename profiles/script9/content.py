@@ -83,12 +83,14 @@ SCRIPT9_CONTENT = ApprovedContent(
         "Prefiero que te lo confirme Antonio antes de decirte algo incorrecto. "
         "¿Te parece si te paso con él?"
     ),
+    booking_url="[PLACEHOLDER_CALENDLY_URL]",
     follow_ups=(
         "¿Qué proceso o tarea te gustaría automatizar primero?",
         "¿Qué herramientas usas hoy para eso (CRM, Excel, correo...)?",
         "¿Cuánto volumen manejas, más o menos, por semana?",
         "¿Cuándo te gustaría tenerlo funcionando?",
         "¿Esto lo decides tú o lo comentarías con alguien más de tu equipo?",
+        "¿Tienes un rango de presupuesto en mente para esto?",
     ),
     call_questions=(
         "Por lo que me cuentas, creo que esto puede encajarte. "

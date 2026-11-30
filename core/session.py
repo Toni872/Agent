@@ -36,6 +36,7 @@ class LeadProfile:
     availability: str | None = None
     deadline: str | None = None
     decision_maker: str | None = None
+    budget: str | None = None
     name: str | None = None
     no_contact: bool = False
 
@@ -205,6 +206,7 @@ class SqliteSessionStore:
                 "availability": state.lead.availability,
                 "deadline": state.lead.deadline,
                 "decision_maker": state.lead.decision_maker,
+                "budget": state.lead.budget,
                 "name": state.lead.name,
                 "no_contact": state.lead.no_contact,
             },
@@ -283,7 +285,7 @@ class SqliteSessionStore:
             es = lead.get("emotional_state")
             if es in ("positive", "neutral", "negative"):
                 state.lead.emotional_state = es
-            for key in ("objective", "level", "availability", "deadline", "decision_maker", "name"):
+            for key in ("objective", "level", "availability", "deadline", "decision_maker", "budget", "name"):
                 val = lead.get(key)
                 if val is None or isinstance(val, str):
                     setattr(state.lead, key, val)

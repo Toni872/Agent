@@ -44,13 +44,14 @@ _CALL_CADENCE_TURNS = 5
 _GENERIC_BRIDGE = "Claro, te cuento. ¿Qué es lo que más te gustaría saber ahora?"
 _GENERIC_FOLLOW_UP = "¿Hay algo más en lo que te pueda ayudar?"
 
-_CAL_IDS = ("CAL-01", "CAL-02", "CAL-03", "CAL-04", "CAL-05")
+_CAL_IDS = ("CAL-01", "CAL-02", "CAL-03", "CAL-04", "CAL-05", "CAL-06")
 _CAL_FIELD = {
     "CAL-01": "objective",
     "CAL-02": "level",
     "CAL-03": "availability",
     "CAL-04": "deadline",
     "CAL-05": "decision_maker",
+    "CAL-06": "budget",
 }
 _FOLLOW_UP_QUESTIONS = (
     "¿Qué te gustaría conseguir con la formación?",
@@ -281,7 +282,7 @@ class ConversationEngine:
     async def _fire_handoff(self, session_id: str, reason: str, message: str, state: Any) -> AgentReply:
         templates = {
             "human_requested": self.profile.content.handoff_message,
-            "call_accepted": self.profile.content.call_accepted_reply or self.profile.content.handoff_message,
+            "call_accepted": self._call_accepted_reply(),
             "complaint": self.profile.content.complaint_reply or self.profile.content.handoff_message,
             "sensitive_topic": self.profile.content.sensitive_topic_reply or self.profile.content.handoff_message,
             "low_confidence": self.profile.content.low_confidence_reply or self.profile.content.fallback,
@@ -293,6 +294,13 @@ class ConversationEngine:
         r=AgentReply(text=reply, escalated=True, intent="handoff", action="handoff", guard=reason)
         await self._record(session_id, message, r)
         return r
+
+    def _call_accepted_reply(self) -> str:
+        base = self.profile.content.call_accepted_reply or self.profile.content.handoff_message
+        booking = self.profile.content.booking_url.strip()
+        if booking:
+            base += f" Puedes reservar tu hueco aquí: {booking}"
+        return base
 
     def _input_guard_reply(self, message: str, folded: str) -> tuple[str, str, bool] | None:
         """Return (reply, guard_name, register_doubt) for deterministic input guards."""
@@ -733,10 +741,10 @@ class ConversationEngine:
         return q
 
     def _next_follow_up(self, state: Any) -> str:
-        if len(state.asked_cal) >= _MAX_CAL_QUESTIONS:
+        follow_ups = self._follow_ups()
+        if len(state.asked_cal) >= len(follow_ups):
             state.pending_qualification = None
             return _GENERIC_FOLLOW_UP
-        follow_ups: tuple[str, ...] = self._follow_ups()
         idx: int = state.follow_up_index % len(follow_ups)
         state.follow_up_index += 1
         q: str = follow_ups[idx]
