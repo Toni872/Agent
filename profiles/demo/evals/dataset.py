@@ -147,4 +147,17 @@ DATASET: tuple[EvalCase, ...] = (
         expectation=Expectation.CONTAINS,
         contains=("prefieres", "resumen"),
     ),
+    # Catalogue intent variants (tuteo/voseo)
+    EvalCase(
+        id="evl-struct-04",
+        message="¿Qué ofrecés?",
+        expectation=Expectation.CONTAINS,
+        contains=("rutas",),
+    ),
+    EvalCase(
+        id="evl-struct-05",
+        message="¿Qué tenés?",
+        expectation=Expectation.CONTAINS,
+        contains=("rutas",),
+    ),
 )

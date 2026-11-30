@@ -129,9 +129,9 @@ _RAM_NEGATIVE = re.compile(
     r"cansad[oa]s?|agobiad[oa]s?|no muy bien|mal dia)\b"
 )
 _CATALOGUE_INTENT = re.compile(
-    r"\b(que (ofreceis|ofrece|ofrecen|teneis|tienen|hay|cursos?|formacion(?:es)?|programas?)|"
+    r"\b(que (ofreces|ofreceis|ofrece|ofrecen|tenes|teneis|tienen|hay|cursos?|formacion(?:es)?|programas?)|"
     r"cuales son.*(cursos?|formacion(?:es)?|programas?|oferta)|"
-    r"(cursos?|formacion(?:es)?|programas?).*(ofreceis|teneis|tienen|impartis|da|hay)|"
+    r"(cursos?|formacion(?:es)?|programas?).*(ofreces|ofreceis|ofrecen|tenes|teneis|tienen|impartis|imparte|da|dais|hay)|"
     r"informacion.*(cursos?|formacion(?:es)?|programas?|oferta))\b"
 )
 
@@ -332,7 +332,12 @@ class ConversationEngine:
         outcome = retrieve(self.index, message, extra_forbidden=self.profile.forbidden_topics)
         ranked = retrieve_top_k(self.index, message, RAG_TOP_K, extra_forbidden=self.profile.forbidden_topics)
         ranked = self._with_overview(ranked)
-        if outcome.match is None and self._looks_like_question(message, folded):
+        is_unanswered_question = (
+            outcome.match is None
+            and self._looks_like_question(message, folded)
+            and not self._is_catalogue_question(folded)
+        )
+        if is_unanswered_question:
             state.weak_retrievals += 1
             state.doubt_messages.append(message)
             if state.weak_retrievals >= 2:
