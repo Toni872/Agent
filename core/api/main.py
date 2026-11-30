@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from core.agent import ConversationEngine
 from core.config import Settings, get_settings
 from core.db import build_engine, create_schema
+from core.llm import OpenAICompatProvider
 from core.profile import Profile
 from core.session import SqliteSessionStore
 
@@ -17,7 +18,8 @@ def create_app(profile: Profile, settings: Settings | None = None) -> FastAPI:
     resolved = settings or get_settings()
     db_engine = build_engine(resolved)
     session_store = SqliteSessionStore(db_engine)
-    engine = ConversationEngine(profile, store=session_store, settings=resolved)
+    llm = OpenAICompatProvider.from_settings(resolved)
+    engine = ConversationEngine(profile, store=session_store, settings=resolved, llm=llm)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
