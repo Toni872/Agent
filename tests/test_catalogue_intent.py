@@ -21,5 +21,6 @@ async def test_catalogue_intent_variants_answered_without_doubt() -> None:
         "¿Qué cursos tenéis?",
     ):
         reply = await _reply(message)
-        assert not reply.doubt_registered, message
-        assert "rutas" in reply.text.lower(), message
+        assert "rutas de desarrollo web" in reply.text.lower(), message
+        assert reply.doubt_registered is False, message
+        assert reply.guard is None, message
