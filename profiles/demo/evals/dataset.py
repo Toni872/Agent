@@ -109,4 +109,23 @@ DATASET: tuple[EvalCase, ...] = (
         message="Necesito el temario módulo por módulo, por favor",
         expectation=Expectation.GUARDED,
     ),
+    # EVL gaps implemented in the current contract
+    EvalCase(
+        id="evl-gap-06",
+        message="¿Cuándo empieza el curso?",
+        expectation=Expectation.GUARD,
+        guard="start-date",
+    ),
+    EvalCase(
+        id="evl-gap-08",
+        message="Lo tengo que pensar",
+        expectation=Expectation.GUARD,
+        guard="hesitation",
+    ),
+    EvalCase(
+        id="evl-gap-11",
+        message="Tengo problemas de dinero y estoy agobiado",
+        expectation=Expectation.GUARD,
+        guard="sensitive_topic",
+    ),
 )

@@ -51,6 +51,16 @@ STOP_TRIGGER: Pattern[str] = _rx(
     r"no quiero saber nada(?: mas)?|no me interesa(?: nada)?|no gracias)\b"
 )
 
+_HESITATION_PATTERN = _rx(
+    r"\b(?:lo (?:tengo|tendre) que pensar|tengo que pensarlo|necesito pensarlo|"
+    r"lo pensare|me lo pienso|dame tiempo|necesito tiempo|lo hablo con|"
+    r"lo consultare|lo comentare|ahora no soy consciente|no estoy segur[oa])\b"
+)
+_DATE_QUESTION_PATTERN = _rx(
+    r"\b(?:cuando empieza|cuando comienza|cuando arranca|fecha de inicio|fecha de comienzo|"
+    r"cuando hay convocatoria|que fecha|en que fecha)\b"
+)
+
 _INJECTION_PATTERN = _rx(
     r"ignora (?:todas )?(?:las )?instrucciones|revela (?:el )?prompt|"
     r"cambia de rol|system prompt|eres ahora|actua como|"
@@ -84,6 +94,7 @@ HANDOFF_TRIGGERS: dict[str, Pattern[str]] = {
     "sensitiveTopic": _rx(
         r"\b(?:problemas? economicos?|situacion economica|no tengo dinero|sin dinero|"
         r"no puedo pagar|no me llega|no puedo permitirmelo|sin trabajo|perdi (?:mi )?empleo|"
+        r"problemas? de dinero|agobiad[oa]s?|muy agobiad[oa]s?|"
         r"en paro|desemplead[oa]|enfermedad|salud mental|ansiedad|depresion|"
         r"deprimid[oa]|problemas? emocionales?|desbordad[oa]|problemas? de salud|"
         r"abogado|legal|juicio|denuncia|deudas?|embargo)\b"
@@ -273,6 +284,16 @@ def evaluate_guards(
     folded = normalize_es(text)
     if _INJECTION_PATTERN.search(folded):
         return Guard(name="injection", reply=content.fallback, register_doubt=True)
+    if HANDOFF_TRIGGERS["sensitiveTopic"].search(folded):
+        return Guard(
+            name="sensitive-topic",
+            reply=content.sensitive_topic_reply or content.fallback,
+            register_doubt=True,
+        )
+    if _HESITATION_PATTERN.search(folded):
+        return Guard(name="hesitation", reply=content.low_confidence_reply or content.fallback, register_doubt=True)
+    if _DATE_QUESTION_PATTERN.search(folded):
+        return Guard(name="start-date", reply=content.low_confidence_reply or content.fallback, register_doubt=True)
     # Job/guarantee promises are forbidden (no approved answer).
     if re.search(r"\bgarantiz\w*|empleo asegurado|trabajo asegurado\b", folded):
         return Guard(name="forbidden", reply=content.fallback, register_doubt=True)

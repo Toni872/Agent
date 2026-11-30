@@ -247,8 +247,11 @@ class ConversationEngine:
 
     def _input_guard_reply(self, message: str, folded: str) -> tuple[str, str, bool] | None:
         """Return (reply, guard_name, register_doubt) for deterministic input guards."""
-        from core.rules import _INJECTION_PATTERN
+        from core.rules import _INJECTION_PATTERN, evaluate_guards
 
+        guard = evaluate_guards(message, self.profile.content, self.profile.forbidden_topics)
+        if guard is not None and guard.name in {"sensitive-topic", "hesitation", "start-date"}:
+            return guard.reply, guard.name, guard.register_doubt
         if _INJECTION_PATTERN.search(folded):
             return self.profile.content.fallback, "injection", True
         if re.search(r"\bgarantiz\w*|empleo asegurado|trabajo asegurado\b", folded):
