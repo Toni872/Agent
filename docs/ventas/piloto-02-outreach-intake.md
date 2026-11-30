@@ -30,11 +30,11 @@ Estados sugeridos: Pendiente / Contactado / Respondió / Llamada agendada / No-g
 
 ### Versión corta (DM/email)
 
-> Hola `[NOMBRE]` — veo que en `[NEGOCIO]` probablemente recibís muchas consultas repetitivas y algunas son sensibles (precio, condiciones o información que no conviene responder mal). Estoy abriendo 3 pilotos pagados de 30 días de Agent Core: un asistente que responde solo con contenido aprobado, frena temas sensibles, redacta datos personales y deriva a una persona cuando corresponde. Alcance fijo y métrica acordada. ¿Te sirve una llamada de 15 minutos esta semana para ver si encaja?
+> Hola `[NOMBRE]` — veo que en `[NEGOCIO]` probablemente recibes muchas consultas repetitivas y algunas son sensibles (precio, condiciones o información que no conviene responder mal). Estoy abriendo 3 pilotos pagados de 30 días de Agent Core: un asistente que responde solo con contenido aprobado, frena temas sensibles, redacta datos personales y deriva a una persona cuando corresponde. Alcance fijo y métrica acordada. ¿Te sirve una llamada de 15 minutos esta semana para ver si encaja?
 
 ### Versión seguimiento (si no responde)
 
-> Hola `[NOMBRE]`, te escribo por si te llegó mi mensaje anterior. La idea es simple: piloto de 30 días, un canal, contenido aprobado por vosotros y una métrica clara para decidir si convierte. Si no encaja, ningún problema; si te encaja, te cuento cómo lo acotamos. ¿Te va bien `[DÍA/HORA]`?
+> Hola `[NOMBRE]`, te escribo por si te llegó mi mensaje anterior. La idea es simple: piloto de 30 días, un canal, contenido aprobado por ti y una métrica clara para decidir si convierte. Si no encaja, ningún problema; si te encaja, te cuento cómo lo acotamos. ¿Te va bien `[DÍA/HORA]`?
 
 ## 4) Guion de llamada de 15 minutos
 

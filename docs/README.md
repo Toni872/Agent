@@ -12,5 +12,8 @@
 - `producto/auditoria-piloto.md` - checklist operativo para exportar, revisar y reportar evidencia de piloto.
 - `ventas/one-pager-oferta.md` — posicionamiento, ICP, piloto de 30 días y pricing hipótesis.
 - `ventas/guion-demo-5min.md` — guion de demo con mensajes de prueba.
+- `ventas/outreach-primer-contacto.md` — mensajes de primer contacto listos para copiar.
+- `ventas/proceso-cuando-cliente-acepta.md` — runbook paso a paso desde el "sí" hasta el día 30.
+- `ventas/plan-operativo-pilotos.md` — fases, plantilla de propuesta y criterios de conversión.
 - `intake/plantilla-intake-cliente.md` — plantilla genérica para nutrir un perfil con contenido aprobado.
 - `intake/aurora-intake-sintetico.md` — ejemplo sintético Aurora para demo/validación (sin material real de cliente).

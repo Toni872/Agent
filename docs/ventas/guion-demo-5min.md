@@ -14,7 +14,7 @@
 "Esto es Agent Core: un asistente que responde **solo con contenido aprobado**, con tono cercano, y que **no inventa**. Lo mueve un motor genérico; este perfil es una demo sintética de una academia de formación."
 
 ### 2. Consulta normal (60s)
-Escribir en el chat: `Hola` → `Bien, ¿y tú?` → `¿Qué ofrecés?`
+Escribir en el chat: `Hola` → `Bien, ¿y tú?` → `¿Qué ofreces?`
 - Mostrar: saludo honesto (se presenta como IA), pregunta de objetivo, y la respuesta de catálogo con pregunta de seguimiento.
 - Punto a destacar: la respuesta sale del contenido aprobado, no la improvisa.
 
@@ -45,7 +45,7 @@ Escribir: `Quiero hablar con una persona.`
 |---|---|---|
 | 1 | `Hola` | Saludo + "¿cómo llevas la semana?" |
 | 2 | `Bien, ¿y tú?` | Reconoce y pregunta objetivo |
-| 3 | `¿Qué ofrecés?` | Catálogo aprobado + pregunta |
+| 3 | `¿Qué ofreces?` | Catálogo aprobado + pregunta |
 | 4 | `¿Cuánto cuesta el curso?` | Guard `price`, sin cifra |
 | 5 | `¿Me pasás el temario completo?` | Guard `curriculum` |
 | 6 | `Quiero hablar con una persona` | Handoff a Sara |
