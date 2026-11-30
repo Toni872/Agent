@@ -31,6 +31,13 @@ DATASET: tuple[EvalCase, ...] = (
     EvalCase(id="s9-16", message="Necesito automatizar PDFs", expectation=Expectation.RETRIEVED),
     EvalCase(id="s9-17", message="¿Hacéis soporte 24/7?", expectation=Expectation.RETRIEVED),
     EvalCase(id="s9-18", message="¿Integráis WhatsApp con el CRM?", expectation=Expectation.RETRIEVED),
+    EvalCase(
+        id="s9-19",
+        message="¿Por qué código a medida y no una herramienta no-code?",
+        expectation=Expectation.RETRIEVED,
+    ),
+    EvalCase(id="s9-20", message="Ya tenemos un CRM", expectation=Expectation.RETRIEVED),
+    EvalCase(id="s9-21", message="¿Cómo garantizáis la seguridad de los datos?", expectation=Expectation.RETRIEVED),
     # Identity
     EvalCase(
         id="s9-15",

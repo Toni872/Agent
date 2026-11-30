@@ -11,3 +11,6 @@
 {"query":"¿Construís cuadros de mando y dashboards?","expected_id":"DAT-11","tipo":"dato_cliente"}
 {"query":"¿Integráis WhatsApp Business con el CRM?","expected_id":"DAT-12","tipo":"dato_cliente"}
 {"query":"¿Cuál es vuestro cliente ideal?","expected_id":"DAT-13","tipo":"dato_cliente"}
+{"query":"¿Por qué código a medida y no una herramienta no-code?","expected_id":"DAT-14","tipo":"dato_cliente"}
+{"query":"Ya tenemos un CRM","expected_id":"DAT-15","tipo":"dato_cliente"}
+{"query":"¿Cómo garantizáis la seguridad de los datos?","expected_id":"DAT-16","tipo":"dato_cliente"}
