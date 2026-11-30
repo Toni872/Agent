@@ -11,6 +11,7 @@
 - `producto/metricas-piloto.md` - contrato Propuesto/NO APROBADO de métricas piloto y evidencia auditable mínima.
 - `producto/auditoria-piloto.md` - checklist operativo para exportar, revisar y reportar evidencia de piloto.
 - `ventas/one-pager-oferta.md` — posicionamiento, ICP, piloto de 30 días y pricing hipótesis.
+- `ventas/script9-posicionamiento.md` — posicionamiento de Script9 (Agente Comercial 360): fuente de verdad del copy web y del agente.
 - `ventas/guion-demo-5min.md` — guion de demo con mensajes de prueba.
 - `ventas/outreach-primer-contacto.md` — mensajes de primer contacto listos para copiar.
 - `ventas/proceso-cuando-cliente-acepta.md` — runbook paso a paso desde el "sí" hasta el día 30.

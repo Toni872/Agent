@@ -1,23 +1,23 @@
 """Approved copy for the Script9 profile (Antonio Lloret's own business).
 
-All copy is in Spain Spanish (tuteo), no voseo. Script9 = automatización
-comercial para pymes B2B: captura, cualificación y agendado de leads.
+All copy is in Spain Spanish (tuteo), no voseo. Script9 = el agente comercial
+360 para pymes B2B: capta, cualifica y agenda por WhatsApp y web, con el CRM
+como fuente de verdad.
 """
 
 from core.profile import ApprovedContent
 
 SCRIPT9_CONTENT = ApprovedContent(
     product_name="Script9",
-    formation_name="Script9 — Automatización comercial para pymes B2B",
+    formation_name="Script9 — Agente Comercial 360 para pymes B2B",
     company_presentation=(
-        "Script9 es una ingeniería de automatización para negocios digitales. "
-        "Diseñamos sistemas a medida que capturan, cualifican y agendan reuniones "
-        "con tus leads de alto valor, integrados con tu CRM y sin que cambies de herramientas."
+        "Script9 es el agente comercial 360 para pymes B2B que venden por WhatsApp y web. "
+        "Capta cada lead, lo cualifica con tu cliente ideal y agenda la reunión "
+        "directamente en tu CRM, en tu tono y sin que cambies de herramientas."
     ),
     general_description=(
-        "Un motor de operaciones y ventas que trabaja 24/7: captura el lead en cuanto llega, "
-        "enriquece su perfil, lo filtra según tu cliente ideal y agenda la reunión "
-        "directamente en tu calendario."
+        "Responde por WhatsApp y web, cualifica con tu ICP y agenda la reunión en tu CRM; "
+        "el agente te pone la cita, tú cierras."
     ),
     methodology=(
         "Trabajamos con código puro (Node.js y Python), no con herramientas no-code frágiles. "
@@ -29,12 +29,12 @@ SCRIPT9_CONTENT = ApprovedContent(
         "manual y escala sin contratar más personal. No garantizamos un número concreto de ventas."
     ),
     greeting=(
-        "¡Buenas! 😊 Soy el asistente de Script9 y, para que lo sepas desde el principio, soy una IA. "
-        "Me encantaría entender qué quieres automatizar en tu negocio. ¿Qué te trae por aquí?"
+        "¡Buenas! 😊 Soy el agente comercial de Script9 y, para que lo sepas desde el principio, soy una IA. "
+        "Ayudo a pymes B2B a captar, cualificar y agendar sus leads por WhatsApp y web. ¿Qué te trae por aquí?"
     ),
     initial_message=(
-        "¡Buenas! 😊 Soy el asistente de Script9 y, para que lo sepas desde el principio, soy una IA. "
-        "Me encantaría entender qué quieres automatizar en tu negocio. ¿Qué te trae por aquí?"
+        "¡Buenas! 😊 Soy el agente comercial de Script9 y, para que lo sepas desde el principio, soy una IA. "
+        "Ayudo a pymes B2B a captar, cualificar y agendar sus leads por WhatsApp y web. ¿Qué te trae por aquí?"
     ),
     fallback=(
         "Eso prefiero confirmártelo bien para no decirte nada incorrecto. "
@@ -54,9 +54,10 @@ SCRIPT9_CONTENT = ApprovedContent(
         "o te pongo en contacto con él?"
     ),
     catalogue_answer=(
-        "En Script9 hacemos automatización comercial para pymes B2B: LeadFlow 360 "
-        "(captura y agendado de leads), un agente de ventas (AI SDR) para web y WhatsApp, "
-        "y scripts a medida en Python (scraping, limpieza de datos, documentos)."
+        "En Script9 ponemos un agente comercial 360 en tu WhatsApp y tu web: capta cada lead, "
+        "lo cualifica con tu cliente ideal y agenda la reunión en tu CRM. Debajo hay un motor "
+        "de datos (scripts en Python para scraping, limpieza y documentos) que lo alimenta "
+        "con tu información real."
     ),
     stop_reply=(
         "Entendido, gracias por decírmelo con claridad. Si más adelante te surge algo, "
