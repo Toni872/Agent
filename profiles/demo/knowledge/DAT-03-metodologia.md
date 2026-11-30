@@ -12,5 +12,8 @@ terms: [como se aprende, metodo, clases, tutores]
 example_queries: ["¿Cómo se aprende?", "¿Cómo son las clases?"]
 approved: true
 status: approved
+version: 1
+approved_by: cliente
+approved_at: 2026-11-29
 ---
 La metodología es práctica: trabajas con proyectos reales, tutorías en vivo y acompañamiento personalizado durante todo el proceso.

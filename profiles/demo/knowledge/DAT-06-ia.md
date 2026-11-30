@@ -12,5 +12,8 @@ terms: [curso ia, aprender ia, inteligencia artificial]
 example_queries: ["¿Tenéis IA?", "Quiero aprender IA aplicada"]
 approved: true
 status: approved
+version: 1
+approved_by: cliente
+approved_at: 2026-11-29
 ---
 La ruta de Inteligencia Artificial aplicada te enseña a usar IA en flujos reales con criterio, práctica y acompañamiento.

@@ -12,5 +12,8 @@ terms: [curso datos, analitica, data]
 example_queries: ["¿Qué aprendo en datos?", "Curso de análisis de datos"]
 approved: true
 status: approved
+version: 1
+approved_by: cliente
+approved_at: 2026-11-29
 ---
 La ruta de Análisis de Datos se centra en hojas de cálculo, SQL y visualización, aplicándolo en casos prácticos.

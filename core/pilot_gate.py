@@ -72,6 +72,16 @@ async def _run(profile_name: str) -> int:
         "approved_ids": list(ka.approved_ids),
         "drafts": list(ka.drafts),
         "issues": [{"path": i.path, "reason": i.reason, "severity": i.severity} for i in ka.issues],
+        "records": [
+            {
+                "id": r.id,
+                "version": r.version,
+                "approved_by": r.approved_by,
+                "approved_at": r.approved_at,
+                "status": r.status,
+            }
+            for r in ka.records
+        ],
     }
     write_json(Path("reports") / "dat-audit-report.json", dat_report)
     _report(
