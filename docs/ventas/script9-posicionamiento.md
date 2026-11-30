@@ -67,5 +67,5 @@ Configuración vertical + integración CRM + operación en español + métricas 
 
 - [x] Documento de posicionamiento (este)
 - [x] Agente — identidad/tagline/mensaje inicial (`profiles/script9/content.py`)
-- [ ] Agente — prompts y KB (DAT-02/04/05) aún usan "LeadFlow 360 / AI SDR" → reframe pendiente
+- [x] Agente — prompts, KB y evals reframeados a "Agente Comercial 360" (sin "LeadFlow 360" ni "AI SDR")
 - [ ] Web (`Script9-Project`) — home + productos, con revisión de copy SEO

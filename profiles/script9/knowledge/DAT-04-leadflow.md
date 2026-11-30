@@ -6,14 +6,14 @@ idioma: es-ES
 fuente: propia
 vigencia: 2026-11-30
 review_by: 2027-05-30
-contexto: "Oferta estrella LeadFlow 360."
-keywords: [leadflow, leadflow 360, sistema, llave en mano]
-terms: [que es leadflow, sistema de captacion, agendado]
-example_queries: ["¿Qué es LeadFlow 360?", "¿Qué incluye el sistema?"]
+contexto: "Agente Comercial 360 (oferta estrella)."
+keywords: [agente comercial, agente comercial 360, captacion, agendado, whatsapp]
+terms: [que es el agente comercial, agente comercial 360, captacion de leads, agendado]
+example_queries: ["¿Qué es el Agente Comercial 360?", "¿Qué incluye el agente?"]
 approved: true
 status: approved
 version: 1
 approved_by: antonio
 approved_at: 2026-11-30
 ---
-LeadFlow 360 es un sistema llave en mano que intercepta los leads de tu negocio, cualifica su perfil, los enruta al comercial adecuado y agenda la reunión en menos de 2 minutos, sincronizado con tu CRM.
+El Agente Comercial 360 capta cada lead por WhatsApp y web, lo cualifica con tu cliente ideal y agenda la reunión directamente en tu CRM. Tú cierras; el agente te pone la cita.

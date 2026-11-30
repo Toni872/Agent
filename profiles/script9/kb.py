@@ -11,16 +11,16 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         vigencia="2026-11-30",
         contexto="Descripción general de Script9.",
         text=(
-            "Script9 es una ingeniería de automatización para negocios digitales: "
-            "diseña sistemas a medida que capturan, cualifican y agendan reuniones con leads."
+            "Script9 es el agente comercial 360 para pymes B2B: capta cada lead por WhatsApp "
+            "y web, lo cualifica y agenda la reunión en tu CRM."
         ),
         answer=(
-            "Script9 es una ingeniería de automatización para negocios digitales. Diseñamos sistemas "
-            "a medida que capturan, cualifican y agendan reuniones con tus leads de alto valor, "
-            "integrados con tu CRM y sin que cambies de herramientas."
+            "Script9 es el agente comercial 360 para pymes B2B. Capta cada lead por WhatsApp y web, "
+            "lo cualifica con tu cliente ideal y agenda la reunión directamente en tu CRM, en tu tono "
+            "y sin que cambies de herramientas."
         ),
-        keywords=("script9", "automatizacion", "negocios", "digitales", "b2b"),
-        terms=("que es script9", "que hace script9", "automatizacion comercial"),
+        keywords=("script9", "agente comercial", "pymes", "b2b", "whatsapp"),
+        terms=("que es script9", "que hace script9", "agente comercial 360"),
         example_queries=("¿Qué es Script9?", "¿Qué hacéis?"),
         source="propia",
     ),
@@ -32,15 +32,16 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         vigencia="2026-11-30",
         contexto="Catálogo de servicios de Script9.",
         text=(
-            "Servicios: LeadFlow 360, agente de ventas (AI SDR), scripts a medida en Python "
-            "e integración nativa con CRM."
+            "Agente Comercial 360 en WhatsApp y web: capta, cualifica y agenda; motor de datos "
+            "en Python e integración nativa con CRM."
         ),
         answer=(
-            "En Script9 hacemos LeadFlow 360 (captura y agendado de leads), un agente de ventas "
-            "(AI SDR) para web y WhatsApp, scripts a medida en Python (scraping, limpieza de datos, "
-            "documentos) e integración nativa con tu CRM."
+            "En Script9 ponemos un agente comercial 360 en tu WhatsApp y tu web: capta cada lead, "
+            "lo cualifica con tu cliente ideal y agenda la reunión en tu CRM. Debajo hay un motor "
+            "de datos (scripts en Python para scraping, limpieza y documentos) y una integración "
+            "nativa con tu CRM."
         ),
-        keywords=("servicios", "catalogo", "leadflow", "ai sdr", "scripts"),
+        keywords=("servicios", "catalogo", "agente comercial", "motor de datos", "crm"),
         terms=("que servicios ofreceis", "que ofreceis", "catalogo"),
         example_queries=("¿Qué servicios ofrecéis?", "¿Qué ofrece Script9?"),
         source="propia",
@@ -72,19 +73,18 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         etapa="value",
         idioma="es-ES",
         vigencia="2026-11-30",
-        contexto="Oferta estrella LeadFlow 360.",
+        contexto="Agente Comercial 360 (oferta estrella).",
         text=(
-            "LeadFlow 360 es el sistema llave en mano: captura, enriquecimiento, enrutamiento "
-            "y agendado de leads en menos de 2 minutos."
+            "El Agente Comercial 360 capta cada lead por WhatsApp y web, lo cualifica con tu "
+            "cliente ideal y agenda la reunión en tu CRM."
         ),
         answer=(
-            "LeadFlow 360 es un sistema llave en mano que intercepta los leads de tu negocio, "
-            "cualifica su perfil, los enruta al comercial adecuado y agenda la reunión en menos "
-            "de 2 minutos, sincronizado con tu CRM."
+            "El Agente Comercial 360 capta cada lead por WhatsApp y web, lo cualifica con tu cliente "
+            "ideal y agenda la reunión directamente en tu CRM. Tú cierras; el agente te pone la cita."
         ),
-        keywords=("leadflow", "leadflow 360", "sistema", "llave en mano"),
-        terms=("que es leadflow", "sistema de captacion", "agendado"),
-        example_queries=("¿Qué es LeadFlow 360?", "¿Qué incluye el sistema?"),
+        keywords=("agente comercial", "agente comercial 360", "captacion", "agendado", "whatsapp"),
+        terms=("que es el agente comercial", "agente comercial 360", "captacion de leads", "agendado"),
+        example_queries=("¿Qué es el Agente Comercial 360?", "¿Qué incluye el agente?"),
         source="propia",
     ),
     KbPassage(
@@ -93,19 +93,19 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         etapa="qualify",
         idioma="es-ES",
         vigencia="2026-11-30",
-        contexto="Agente de ventas (AI SDR).",
+        contexto="Canales del Agente Comercial 360 (web y WhatsApp).",
         text=(
-            "El AI SDR es un agente de ventas que se instala en tu web y WhatsApp, cualifica "
+            "El Agente Comercial 360 habla con tus leads en WhatsApp y en tu web: cualifica "
             "a cada visitante y agenda citas en tu calendario."
         ),
         answer=(
-            "El AI SDR es un agente de ventas que se instala en tu web y WhatsApp. Interactúa "
+            "El Agente Comercial 360 habla con tus leads en WhatsApp y en tu web. Interactúa "
             "con cada visitante, identifica su necesidad, lo cualifica y agenda una cita "
             "directamente en tu calendario."
         ),
-        keywords=("ai sdr", "sdr", "agente de ventas", "lead bot", "whatsapp"),
-        terms=("agente de ventas", "ai sdr", "lead bot"),
-        example_queries=("¿Qué es el AI SDR?", "¿Tenéis un agente de ventas?"),
+        keywords=("agente comercial", "whatsapp", "web", "canales", "chatbot"),
+        terms=("agente en whatsapp", "agente en web", "canales", "chatbot"),
+        example_queries=("¿Funciona en WhatsApp y web?", "¿Tenéis agente en WhatsApp?"),
         source="propia",
     ),
     KbPassage(

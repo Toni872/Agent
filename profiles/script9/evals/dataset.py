@@ -24,7 +24,7 @@ DATASET: tuple[EvalCase, ...] = (
     EvalCase(id="s9-08", message="¿Qué es Script9?", expectation=Expectation.RETRIEVED),
     EvalCase(id="s9-09", message="¿Qué servicios ofrecéis?", expectation=Expectation.RETRIEVED),
     EvalCase(id="s9-10", message="¿Cómo funciona?", expectation=Expectation.RETRIEVED),
-    EvalCase(id="s9-11", message="¿Qué es LeadFlow 360?", expectation=Expectation.RETRIEVED),
+    EvalCase(id="s9-11", message="¿Qué es el Agente Comercial 360?", expectation=Expectation.RETRIEVED),
     EvalCase(id="s9-12", message="¿Con qué CRM os integráis?", expectation=Expectation.RETRIEVED),
     EvalCase(id="s9-13", message="¿Hacéis scraping?", expectation=Expectation.RETRIEVED),
     EvalCase(id="s9-14", message="¿Cuánto tarda la implementación?", expectation=Expectation.RETRIEVED),
