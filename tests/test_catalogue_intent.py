@@ -13,8 +13,8 @@ async def _reply(message: str) -> AgentReply:
 async def test_catalogue_intent_variants_answered_without_doubt() -> None:
     for message in (
         "¿Qué ofreces?",
-        "¿Qué ofrecés?",
-        "¿Qué tenés?",
+        "¿Qué tienes?",
+        "¿Qué tenéis?",
         "Bien, ¿qué ofreces?",
         "¿Qué ofrecen?",
         "¿Qué ofrecéis?",

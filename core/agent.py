@@ -129,9 +129,9 @@ _RAM_NEGATIVE = re.compile(
     r"cansad[oa]s?|agobiad[oa]s?|no muy bien|mal dia)\b"
 )
 _CATALOGUE_INTENT = re.compile(
-    r"\b(que (ofreces|ofreceis|ofrece|ofrecen|tenes|teneis|tienen|hay|cursos?|formacion(?:es)?|programas?)|"
+    r"\b(que (ofreces|ofreceis|ofrece|ofrecen|tienes|teneis|tienen|hay|cursos?|formacion(?:es)?|programas?)|"
     r"cuales son.*(cursos?|formacion(?:es)?|programas?|oferta)|"
-    r"(cursos?|formacion(?:es)?|programas?).*(ofreces|ofreceis|ofrecen|tenes|teneis|tienen|impartis|imparte|da|dais|hay)|"
+    r"(cursos?|formacion(?:es)?|programas?).*(ofreces|ofreceis|ofrecen|tienes|teneis|tienen|impartis|imparte|da|dais|hay)|"
     r"informacion.*(cursos?|formacion(?:es)?|programas?|oferta))\b"
 )
 
