@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     # Persistence.
     database_url: str = "sqlite+aiosqlite:///./agent.db"
 
+    # Profile to serve (one deployment per profile).
+    agent_profile: str = "demo"
+
     # Optional LLM provider (OpenAI-compatible). Disabled when the model is empty.
     agent_llm_base_url: str | None = None
     agent_llm_api_key: str | None = None

@@ -7,6 +7,7 @@ services:
       - "8000:8000"
     environment:
       DATABASE_URL: sqlite+aiosqlite:///./data/agent.db
+      AGENT_PROFILE: ${AGENT_PROFILE:-demo}
       AGENT_BASIC_AUTH_USER: ${AGENT_BASIC_AUTH_USER:-demo}
       AGENT_BASIC_AUTH_PASSWORD: ${AGENT_BASIC_AUTH_PASSWORD:-demo}
     volumes:
