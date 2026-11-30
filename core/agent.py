@@ -536,7 +536,7 @@ class ConversationEngine:
         replies = {
             "RAM-01": (
                 f"¡Qué bien, me alegro! Pues mira, para ver si {c.product_name} te encaja de verdad, "
-                "¿qué te gustaría conseguir con la formación?"
+                "¿qué te gustaría conseguir?"
             ),
             "RAM-02": (
                 "Te entiendo, hay semanas así. Te lo pongo fácil: "
@@ -590,7 +590,8 @@ class ConversationEngine:
             (
                 r"\b(es caro|caro|precio alto|demasiado caro|no puedo pagar)\b",
                 "Tiene sentido que mires bien el precio, es una decisión importante. "
-                f"{c.financing_reply} ¿Qué te preocupa más, encajarlo en tu presupuesto o conocer mejor la formación?",
+                f"{c.financing_reply} ¿Qué te preocupa más, encajarlo en tu presupuesto "
+                "o conocer mejor lo que hacemos?",
             ),
             (
                 r"\b(no tengo tiempo|sin tiempo|no me da tiempo|tiempo escaso)\b",
@@ -701,7 +702,7 @@ class ConversationEngine:
         if re.search(call_re, normalize_es(stripped)) and re.fullmatch(
                 r"\s*(te gustaria|quieres|te parece(?: bien)?|te va bien|te viene bien)\s*", folded_q
             ):
-            return not any(normalize_es(stripped).endswith(normalize_es(q)) for q in _FOLLOW_UP_QUESTIONS)
+            return not any(normalize_es(stripped).endswith(normalize_es(q)) for q in self._follow_ups())
         return False
 
     def _mark_call(self, reply: str, state: Any) -> None:
@@ -722,8 +723,12 @@ class ConversationEngine:
             return True
         return bool(state.turns_since_call >= _CALL_CADENCE_TURNS)
 
+    def _follow_ups(self) -> tuple[str, ...]:
+        return self.profile.content.follow_ups or _FOLLOW_UP_QUESTIONS
+
     def _next_call_question(self, state: Any) -> str:
-        q = _CALL_QUESTIONS[state.call_question_index % len(_CALL_QUESTIONS)]
+        questions: tuple[str, ...] = self.profile.content.call_questions or _CALL_QUESTIONS
+        q: str = questions[state.call_question_index % len(questions)]
         state.call_question_index += 1
         return q
 
@@ -731,9 +736,10 @@ class ConversationEngine:
         if len(state.asked_cal) >= _MAX_CAL_QUESTIONS:
             state.pending_qualification = None
             return _GENERIC_FOLLOW_UP
-        idx = state.follow_up_index % len(_FOLLOW_UP_QUESTIONS)
+        follow_ups: tuple[str, ...] = self._follow_ups()
+        idx: int = state.follow_up_index % len(follow_ups)
         state.follow_up_index += 1
-        q = _FOLLOW_UP_QUESTIONS[idx]
+        q: str = follow_ups[idx]
         cal_id = _CAL_IDS[idx]
         if cal_id not in state.asked_cal:
             state.asked_cal.append(cal_id)

@@ -88,6 +88,9 @@ class ApprovedContent:
     sensitive_topic_reply: str = ""
     low_confidence_reply: str = ""
     initial_message: str = ""
+    # Profile-owned conversational questions (fall back to core defaults when empty).
+    follow_ups: tuple[str, ...] = ()
+    call_questions: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
