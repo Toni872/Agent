@@ -83,7 +83,7 @@ SCRIPT9_CONTENT = ApprovedContent(
         "Prefiero que te lo confirme Antonio antes de decirte algo incorrecto. "
         "¿Te parece si te paso con él?"
     ),
-    booking_url="[PLACEHOLDER_CALENDLY_URL]",
+    booking_url="https://cal.com/reunion-script9/chat-rapido",
     follow_ups=(
         "¿Qué proceso o tarea te gustaría automatizar primero?",
         "¿Qué herramientas usas hoy para eso (CRM, Excel, correo...)?",
