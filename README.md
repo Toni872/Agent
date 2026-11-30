@@ -14,17 +14,23 @@ Motor conversacional **genérico y reutilizable**, guiado por perfiles de client
 
 ```text
 core/                 # motor reutilizable (sin contenido de cliente)
-  agent.py            # ConversationEngine
-  rules.py            # guards de salida y disparadores
-  retrieval.py        # BM25 + umbrales + temas prohibidos
+  agent.py            # ConversationEngine (orquestación y ramas)
+  rules.py            # guards de entrada/salida y disparadores
+  retrieval.py        # híbrido BM25 + TF-IDF/coseno + RRF + rerank
+  knowledge.py        # ingesta/auditoría/versionado de DAT-*.md
+  contact.py          # claves de contacto para DO_NOT_CONTACT
   redaction.py        # redacción de PII
   retention.py        # retención y borrado
   llm.py              # LLM opcional (OpenAI-compatible)
   config.py           # settings con prefijo AGENT_*
-  session.py          # estado de sesión
+  session.py          # estado de sesión + persistencia
   models.py / db.py   # persistencia SQLModel + aiosqlite
   pdf.py              # informe de conversación (ReportLab)
   eval.py             # harness de evaluación
+  retrieval_eval.py   # golden set de recuperación
+  audit_report.py     # métricas agregadas
+  audit_export.py     # export CSV de conversaciones
+  text.py             # normalización (normalize_es)
   pilot_gate.py       # gate fail-closed pre-publicación
   api/                # superficie FastAPI
 profiles/
@@ -90,5 +96,10 @@ Ver `.env.example`. Todas las variables de producto usan el prefijo `AGENT_*`; `
 
 ## Documentación
 
+- `docs/arquitectura.md` — mapa de módulos, flujo de una petición, catálogo de guards, recuperación, sesión/DNC, evaluación y seguridad.
 - `docs/glosario.md` — términos del dominio.
-- `docs/decisiones-pendientes.md` — decisiones legales y comerciales abiertas.
+- `docs/decisiones-pendientes.md` — decisiones legales y comerciales abiertas (D1–D4).
+- `docs/legal/d3-checklist-accionable.md` — evidencia concreta a juntar para cerrar el gate legal/IP.
+- `docs/producto/evl-matriz.md` — cobertura EVL-01..18.
+- `docs/producto/dat-workflow.md` — versionado/aprobación del conocimiento.
+- `docs/ventas/guion-demo-5min.md` — guion de demo.

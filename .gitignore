@@ -31,3 +31,6 @@ htmlcov/
 
 # Local eval/gate reports
 reports/
+
+# Generated documentation PDFs
+docs/pdf/
