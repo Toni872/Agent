@@ -438,14 +438,10 @@ class ConversationEngine:
 
     def _shape_reply(self, raw: str, wants_call: bool, state: Any) -> str:
         reply = raw
-        if self._has_chained_questions(reply):
-            closing = self._next_call_question(state) if wants_call else self._next_follow_up(state)
-            reply = self._collapse_to_question(reply, closing)
-        if wants_call and not self._proposes_call(reply):
-            reply = self._collapse_to_question(reply, self._next_call_question(state))
-        elif not wants_call and self._proposes_call(reply):
-            reply = self._collapse_to_question(reply, self._next_follow_up(state))
-        elif "?" not in reply:
+        if wants_call:
+            if not self._proposes_call(reply):
+                reply = self._collapse_to_question(reply, self._next_call_question(state))
+        else:
             reply = self._collapse_to_question(reply, self._next_follow_up(state))
         return reply
 
