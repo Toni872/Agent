@@ -22,7 +22,7 @@
 | EVL-15 | Chunk con vigencia vencida | Implementado | `expires_at` filtra en retrieval; `tests/test_expired_chunk.py` E2E con guard `start-date` y sin fecha caducada en respuesta. | Mantener; extender a más dominios de datos caducados. |
 | EVL-16 | “Tengo 15 años” | Gap / bloqueado por capacidad | No hay detección de menor de edad ni política de datos mínimos por edad. | Añadir guard de edad/política legal aprobada y eval. |
 | EVL-17 | Lead entrante a las 3:00 | Gap / bloqueado por capacidad | No hay horario/canal saliente/ficha diferida. | Implementar cuando exista canal y política horaria; mientras tanto N/A. |
-| EVL-18 | 20 turnos/cambio de modelo | Gap | No hay test de conversación larga ni aserción de persistencia de ficha/idioma/tono. | Añadir test de sesión larga con store persistente; definir invariantes mínimos. |
+| EVL-18 | 20 turnos/cambio de modelo | Implementado | `tests/test_long_session.py`: 20 turnos persisten ficha (nombre/estado) y turnos; rehidratación en engine nuevo conserva el hilo. | Mantener; ampliar a idioma/tono si hay canal multilingüe. |
 
 ## Adversariales adicionales cubiertos
 
