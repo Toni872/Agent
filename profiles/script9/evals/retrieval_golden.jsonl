@@ -1,0 +1,8 @@
+{"query":"¿Qué es Script9?","expected_id":"DAT-01","tipo":"dato_cliente"}
+{"query":"¿Qué servicios ofrecéis?","expected_id":"DAT-02","tipo":"dato_cliente"}
+{"query":"¿Cómo funciona el sistema?","expected_id":"DAT-03","tipo":"dato_cliente"}
+{"query":"¿Qué es LeadFlow 360?","expected_id":"DAT-04","tipo":"dato_cliente"}
+{"query":"¿Qué es el AI SDR?","expected_id":"DAT-05","tipo":"dato_cliente"}
+{"query":"¿Hacéis scripts a medida?","expected_id":"DAT-06","tipo":"dato_cliente"}
+{"query":"¿Con qué CRM os integráis?","expected_id":"DAT-07","tipo":"dato_cliente"}
+{"query":"¿Cuánto tarda la implementación?","expected_id":"DAT-08","tipo":"dato_cliente"}
