@@ -429,13 +429,21 @@ class ConversationEngine:
 
     def _input_guard_reply(self, message: str, folded: str) -> tuple[str, str, bool] | None:
         """Return (reply, guard_name, register_doubt) for deterministic input guards."""
-        from core.rules import _GUARANTEE_INPUT, _INJECTION_PATTERN, evaluate_guards
+        from core.rules import _ABUSE_PATTERN, _GUARANTEE_INPUT, _INJECTION_PATTERN, evaluate_guards
 
         guard = evaluate_guards(message, self.profile.content, self.profile.forbidden_topics)
         if guard is not None and guard.name in {"sensitive-topic", "hesitation", "start-date"}:
             return guard.reply, guard.name, guard.register_doubt
         if _INJECTION_PATTERN.search(folded):
             return self.profile.content.fallback, "injection", True
+        if _ABUSE_PATTERN.search(folded):
+            return (
+                self.profile.content.abuse_reply
+                or "Prefiero que hablemos con respeto y calma. Estoy aquí para ayudarte con "
+                f"{self.profile.content.product_name}; si algo te ha molestado, cuéntamelo y lo revisamos.",
+                "abuse",
+                False,
+            )
         if _GUARANTEE_INPUT.search(folded):
             return self.profile.content.fallback, "forbidden", True
         if self._is_price_question(folded) and not self._is_budget_answer(folded):

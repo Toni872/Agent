@@ -76,6 +76,16 @@ _GUARANTEE_INPUT = _rx(
     r"|\b(?:empleo|trabajo)\s+asegurado\b"
 )
 
+# Direct abuse, profanity and insults aimed at the agent or the brand. Kept
+# separate from "complaint" so genuine service complaints still hand off to a
+# human, while pure trolling is de-escalated without feeding a human the abuse.
+_ABUSE_PATTERN = _rx(
+    r"\b(?:mierda|puta|puto|hij[oa]\s+de\s+puta|gilipollas|idiota|imbecil|estupid[oa]|"
+    r"cabron|cabrona|subnormal|capullo|mamon|huevon|inutil|asqueros[oa]|"
+    r"de\s+mierda|vete\s+a\s+la\s+mierda|vete\s+a\s+tomar\s+por\s+culo|que\s+te\s+jodan|me\s+cago\s+en|"
+    r"fuck|fucking|shit|asshole|bitch|stupid)\b"
+)
+
 HANDOFF_TRIGGERS: dict[str, Pattern[str]] = {
     "humanRequested": _rx(
         r"\b(?:quiero hablar con (?:una persona|alguien|un humano|asesor|comercial|un agente humano)|"
