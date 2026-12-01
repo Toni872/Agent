@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     # Persistence.
     database_url: str = "sqlite+aiosqlite:///./agent.db"
 
+    # Profile to serve (one deployment per profile).
+    agent_profile: str = "demo"
+
     # Optional LLM provider (OpenAI-compatible). Disabled when the model is empty.
     agent_llm_base_url: str | None = None
     agent_llm_api_key: str | None = None
@@ -53,6 +56,12 @@ class Settings(BaseSettings):
     # Product surface.
     agent_public_demo: bool = False
     agent_domain: str = "localhost"
+
+    # WhatsApp channel (Meta Cloud API). Off when token/phone_id are empty.
+    agent_whatsapp_token: str | None = None
+    agent_whatsapp_phone_id: str | None = None
+    agent_whatsapp_verify_token: str | None = None
+    agent_whatsapp_api_version: str = "v21.0"
 
     @property
     def operators(self) -> set[str]:

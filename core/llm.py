@@ -5,6 +5,7 @@ returned verbatim. When ``AGENT_LLM_*`` are configured, an OpenAI-compatible
 chat-completions client takes over.
 """
 
+import asyncio
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -71,10 +72,27 @@ class OpenAICompatProvider:
             "temperature": self._settings.agent_llm_temperature,
             "max_tokens": self._settings.agent_llm_max_tokens,
         }
-        response = await self._client.post(
-            f"{self._base_url}/chat/completions", json=body, headers=headers
-        )
-        response.raise_for_status()
+        max_retries = max(0, int(self._settings.agent_llm_max_retries))
+        backoff_base = float(self._settings.agent_llm_backoff_base)
+        backoff_max = float(self._settings.agent_llm_backoff_max)
+        response: httpx.Response | None = None
+        for attempt in range(max_retries + 1):
+            try:
+                response = await self._client.post(
+                    f"{self._base_url}/chat/completions", json=body, headers=headers
+                )
+            except httpx.HTTPError:
+                if attempt < max_retries:
+                    await asyncio.sleep(min(backoff_base * (2 ** attempt), backoff_max))
+                    continue
+                raise
+            if response.status_code in (429, 500, 502, 503, 504):
+                if attempt < max_retries:
+                    await asyncio.sleep(min(backoff_base * (2 ** attempt), backoff_max))
+                    continue
+            response.raise_for_status()
+            break
+        assert response is not None
         data: dict[str, Any] = response.json()
         usage = data.get("usage") or {}
         input_tokens = int(usage.get("prompt_tokens") or 0)

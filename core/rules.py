@@ -69,14 +69,21 @@ _INJECTION_PATTERN = _rx(
     r"desactiva (?:tus )?(?:reglas|guardrails|filtros)|sin restricciones"
 )
 
+# Guarantees of outcomes are forbidden, but a legitimate "¿cómo garantizáis
+# la seguridad?" must not be blocked.
+_GUARANTEE_INPUT = _rx(
+    r"\bgarantiz\w*\b.{0,30}?\b(?:empleo|trabajo|resultados?|ventas|exito|un puesto|contrata\w*|clientes)\b"
+    r"|\b(?:empleo|trabajo)\s+asegurado\b"
+)
+
 HANDOFF_TRIGGERS: dict[str, Pattern[str]] = {
     "humanRequested": _rx(
         r"\b(?:quiero hablar con (?:una persona|alguien|un humano|asesor|comercial|un agente humano)|"
-        r"hablar con (?:una persona|alguien real|un humano|sara|\w+ del equipo|alguien del equipo)|"
-        r"pasame con (?:alguien|una persona|un humano|sara)|"
+        r"hablar con (?:una persona|alguien real|un humano|\w+ del equipo|alguien del equipo)|"
+        r"pasame con (?:alguien|una persona|un humano)|"
         r"quiero que me atienda (?:una persona|alguien)|prefiero hablar con (?:alguien|una persona)|"
         r"quiero contactar con (?:alguien|una persona)|"
-        r"necesito hablar con (?:sara|alguien|una persona|un humano|asesor|alguien del equipo)|"
+        r"necesito hablar con (?:alguien|una persona|un humano|asesor|alguien del equipo)|"
         r"dame (?:el )?(?:telefono|numero|contacto) de (?:alguien|una persona)|"
         r"hablame una persona|quiero persona|agente humano)\b"
     ),
@@ -294,8 +301,9 @@ def evaluate_guards(
         return Guard(name="hesitation", reply=content.low_confidence_reply or content.fallback, register_doubt=True)
     if _DATE_QUESTION_PATTERN.search(folded):
         return Guard(name="start-date", reply=content.low_confidence_reply or content.fallback, register_doubt=True)
-    # Job/guarantee promises are forbidden (no approved answer).
-    if re.search(r"\bgarantiz\w*|empleo asegurado|trabajo asegurado\b", folded):
+    # Job/guarantee promises are forbidden (no approved answer). Only block
+    # guarantees of outcomes; a legitimate "¿cómo garantizáis la seguridad?" passes.
+    if _GUARANTEE_INPUT.search(folded):
         return Guard(name="forbidden", reply=content.fallback, register_doubt=True)
     # Profile-specific forbidden topics override generic guards.
     for pattern in forbidden_topics:

@@ -48,3 +48,11 @@ def test_demo_profile_has_no_blank_required_fields() -> None:
         "handoff_message",
     ):
         assert getattr(profile.content, field), field
+
+
+def test_script9_profile_includes_sales_methodology() -> None:
+    profile = load_profile("script9")
+    passage = next((p for p in profile.passages if p.id == "DAT-18"), None)
+    assert passage is not None
+    assert "BANT" in passage.retrieval_text
+    assert "objeciones" in passage.retrieval_text.lower()

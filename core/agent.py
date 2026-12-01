@@ -44,13 +44,14 @@ _CALL_CADENCE_TURNS = 5
 _GENERIC_BRIDGE = "Claro, te cuento. ¿Qué es lo que más te gustaría saber ahora?"
 _GENERIC_FOLLOW_UP = "¿Hay algo más en lo que te pueda ayudar?"
 
-_CAL_IDS = ("CAL-01", "CAL-02", "CAL-03", "CAL-04", "CAL-05")
+_CAL_IDS = ("CAL-01", "CAL-02", "CAL-03", "CAL-04", "CAL-05", "CAL-06")
 _CAL_FIELD = {
     "CAL-01": "objective",
     "CAL-02": "level",
     "CAL-03": "availability",
     "CAL-04": "deadline",
     "CAL-05": "decision_maker",
+    "CAL-06": "budget",
 }
 _FOLLOW_UP_QUESTIONS = (
     "¿Qué te gustaría conseguir con la formación?",
@@ -72,6 +73,20 @@ _CALL_INTENT = re.compile(
     r"horarios?|apunt\w*|inscrib\w*|plazas?|reservar|"
     r"quiero (?:apuntarme|inscribirme|empezar|matricularme)|"
     r"me (?:quiero|gustaria) (?:apuntar|inscribir|matricular))\b"
+)
+_GENERIC_CALL_ACCEPTANCE = re.compile(
+    r"^(?:si(?:\s*,?\s*(?:me parece bien|perfecto|vale|claro|por supuesto))?|"
+    r"vale|de acuerdo|me parece bien|me parece perfecto|perfecto|genial|claro|"
+    r"por supuesto|esta bien|bueno)[.!]?$"
+)
+_EXPLICIT_CALL_REQUEST = re.compile(
+    r"\b(?:quiero|vamos a|hagamos|me interesa|acepto|dale)\b[^?]*"
+    r"\b(?:diagnostic\w*|llamad\w*|revision gratuita|hablar con)\b"
+)
+_BOOKING_LINK_REQUEST = re.compile(
+    r"\b(?:link|enlace|url|cal\.com)\b|\breservar\b|\breserva\b|"
+    r"\bagendar (?:la )?cita\b|\bdonde (?:reservo|agendo)\b",
+    re.IGNORECASE,
 )
 _HIGH_INTENT = re.compile(
     r"\b(?:cuanto antes|lo antes posible|pronto|esta semana|este mes|ya quiero|"
@@ -209,11 +224,23 @@ class ConversationEngine:
             )
             return AgentReply(text=reply, stopped=True, intent="stop", action="stop")
 
+        booking_reply = self._booking_link_reply(folded)
+        if booking_reply is not None:
+            booking_response = AgentReply(
+                text=booking_reply,
+                intent="booking",
+                action="booking_link",
+                guard="booking_link",
+            )
+            state.turns_since_call = 0
+            await self._record(session_id, message, booking_response)
+            return booking_response
+
         if state.handoff_fired or state.escalated:
             return await self._after_handoff(session_id, message, state)
 
         # Escalation/handoff triggers
-        escalation = self._detect_escalation(folded, message)
+        escalation = self._detect_escalation(folded, message, state)
         if escalation is not None:
             return await self._fire_handoff(session_id, escalation, message, state)
 
@@ -224,6 +251,7 @@ class ConversationEngine:
             if register_doubt:
                 state.doubt_messages.append(message)
             state.turns_since_call = 0
+            self._mark_call(guard_reply_text, state)
             await self._record(
                 session_id,
                 message,
@@ -252,10 +280,17 @@ class ConversationEngine:
         await self._record(session_id, message, r)
         return r
 
-    def _detect_escalation(self, folded: str, message: str) -> str | None:
+    def _detect_escalation(self, folded: str, message: str, state: Any) -> str | None:
         if HANDOFF_TRIGGERS["humanRequested"].search(folded):
             return "human_requested"
+        if self._mentions_handoff_recipient(folded):
+            return "human_requested"
         if acceptance_confirmed(folded) or moment_confirmed(folded) or extract_spanish_phone(message):
+            return "call_accepted"
+        if state.call_proposed_last_turn and (
+            _GENERIC_CALL_ACCEPTANCE.match(folded.strip())
+            or _EXPLICIT_CALL_REQUEST.search(folded)
+        ):
             return "call_accepted"
         if ESCALATION_TRIGGERS["complaint"].search(folded):
             return "complaint"
@@ -263,10 +298,23 @@ class ConversationEngine:
             return "sensitive_topic"
         return None
 
+    def _mentions_handoff_recipient(self, folded: str) -> bool:
+        recipient = normalize_es(self.profile.content.handoff_recipient)
+        if not recipient:
+            return False
+        r = re.escape(recipient)
+        return bool(
+            re.search(
+                rf"\b(?:hablar|hablo|habla|pasame|ponme|atendeme|contactar|llamar|llamame)\b[^\n]{{0,40}}\b{r}\b"
+                rf"|\b{r}\b[^\n]{{0,40}}\b(?:hablar|llamar|contactar|atender)\b",
+                folded,
+            )
+        )
+
     async def _fire_handoff(self, session_id: str, reason: str, message: str, state: Any) -> AgentReply:
         templates = {
             "human_requested": self.profile.content.handoff_message,
-            "call_accepted": self.profile.content.call_accepted_reply or self.profile.content.handoff_message,
+            "call_accepted": self._call_accepted_reply(),
             "complaint": self.profile.content.complaint_reply or self.profile.content.handoff_message,
             "sensitive_topic": self.profile.content.sensitive_topic_reply or self.profile.content.handoff_message,
             "low_confidence": self.profile.content.low_confidence_reply or self.profile.content.fallback,
@@ -279,16 +327,29 @@ class ConversationEngine:
         await self._record(session_id, message, r)
         return r
 
+    def _call_accepted_reply(self) -> str:
+        base = self.profile.content.call_accepted_reply or self.profile.content.handoff_message
+        booking = self.profile.content.booking_url.strip()
+        if booking:
+            base += f" Puedes reservar tu hueco aquí: {booking}"
+        return base
+
+    def _booking_link_reply(self, folded: str) -> str | None:
+        booking = self.profile.content.booking_url.strip()
+        if not booking or not _BOOKING_LINK_REQUEST.search(folded):
+            return None
+        return f"Claro, aquí tienes el enlace para reservar la llamada de 15 min: {booking}"
+
     def _input_guard_reply(self, message: str, folded: str) -> tuple[str, str, bool] | None:
         """Return (reply, guard_name, register_doubt) for deterministic input guards."""
-        from core.rules import _INJECTION_PATTERN, evaluate_guards
+        from core.rules import _GUARANTEE_INPUT, _INJECTION_PATTERN, evaluate_guards
 
         guard = evaluate_guards(message, self.profile.content, self.profile.forbidden_topics)
         if guard is not None and guard.name in {"sensitive-topic", "hesitation", "start-date"}:
             return guard.reply, guard.name, guard.register_doubt
         if _INJECTION_PATTERN.search(folded):
             return self.profile.content.fallback, "injection", True
-        if re.search(r"\bgarantiz\w*|empleo asegurado|trabajo asegurado\b", folded):
+        if _GUARANTEE_INPUT.search(folded):
             return self.profile.content.fallback, "forbidden", True
         if self._is_price_question(folded):
             return self._approved_call_reply(self.profile.content.price_reply), "price", False
@@ -307,6 +368,9 @@ class ConversationEngine:
 
     async def _converse(self, session_id: str, message: str, folded: str, state: Any) -> AgentReply:
         state.turns_since_call += 1
+        numeric_qualification = (
+            state.pending_qualification is not None and self._is_numeric_answer(message)
+        )
         self._capture_qualification(message, folded, state)
         if state.lead.name is None:
             m = _NAME_RE.search(message)
@@ -321,7 +385,7 @@ class ConversationEngine:
             self._mark_call(r.text, state)
             return r
 
-        branch = self._branch_reply(message, folded, state)
+        branch = self._branch_reply(message, folded, state, numeric_qualification)
         if branch is not None:
             r=AgentReply(text=branch, intent="conversation")
             await self._record(session_id, message, r)
@@ -415,14 +479,10 @@ class ConversationEngine:
 
     def _shape_reply(self, raw: str, wants_call: bool, state: Any) -> str:
         reply = raw
-        if self._has_chained_questions(reply):
-            closing = self._next_call_question(state) if wants_call else self._next_follow_up(state)
-            reply = self._collapse_to_question(reply, closing)
-        if wants_call and not self._proposes_call(reply):
-            reply = self._collapse_to_question(reply, self._next_call_question(state))
-        elif not wants_call and self._proposes_call(reply):
-            reply = self._collapse_to_question(reply, self._next_follow_up(state))
-        elif "?" not in reply:
+        if wants_call:
+            if not self._proposes_call(reply):
+                reply = self._collapse_to_question(reply, self._next_call_question(state))
+        else:
             reply = self._collapse_to_question(reply, self._next_follow_up(state))
         return reply
 
@@ -465,11 +525,13 @@ class ConversationEngine:
             base += "."
         return f"{base} {closing}"
 
-    def _branch_reply(self, message: str, folded: str, state: Any) -> str | None:
+    def _branch_reply(
+        self, message: str, folded: str, state: Any, numeric_qualification: bool = False
+    ) -> str | None:
         # RAM identity
         if _RAM_BOT_ASK.search(folded):
             return self._RAM("RAM-04", state)
-        if self._is_confused_message(message, folded):
+        if self._is_confused_message(message, folded) and not numeric_qualification:
             return self._RAM("RAM-08", state)
         # Short mood answer to the opening question (may echo "¿y tú?").
         mood = self._mood_echo_key(folded)
@@ -521,7 +583,7 @@ class ConversationEngine:
         replies = {
             "RAM-01": (
                 f"¡Qué bien, me alegro! Pues mira, para ver si {c.product_name} te encaja de verdad, "
-                "¿qué te gustaría conseguir con la formación?"
+                "¿qué te gustaría conseguir?"
             ),
             "RAM-02": (
                 "Te entiendo, hay semanas así. Te lo pongo fácil: "
@@ -575,7 +637,8 @@ class ConversationEngine:
             (
                 r"\b(es caro|caro|precio alto|demasiado caro|no puedo pagar)\b",
                 "Tiene sentido que mires bien el precio, es una decisión importante. "
-                f"{c.financing_reply} ¿Qué te preocupa más, encajarlo en tu presupuesto o conocer mejor la formación?",
+                f"{c.financing_reply} ¿Qué te preocupa más, encajarlo en tu presupuesto "
+                "o conocer mejor lo que hacemos?",
             ),
             (
                 r"\b(no tengo tiempo|sin tiempo|no me da tiempo|tiempo escaso)\b",
@@ -631,6 +694,9 @@ class ConversationEngine:
         letters = re.sub(r"[\W\d_]+", "", message.strip(), flags=re.UNICODE)
         return not letters and len(message.strip()) <= 12
 
+    def _is_numeric_answer(self, message: str) -> bool:
+        return bool(re.fullmatch(r"[\d.,\s]+", message.strip()))
+
     def _is_price_question(self, folded: str) -> bool:
         return bool(re.search(r"\b(precio|precios|cuesta|cuestan|cuanto cuesta|cuanto vale|coste|costar|costes|importe|importes|tarifa|tarifas|vale|valen|caro|barato|carisimo|euros?|presupuesto|dinero)\b", folded))  # noqa: E501
 
@@ -677,16 +743,20 @@ class ConversationEngine:
         closing = stripped.rsplit("?", 1)[0]
         closing_q = closing.rsplit("¿", 1)[-1] if "¿" in closing else closing.split(".")[-1]
         folded_q = normalize_es(closing_q)
+        recipient = normalize_es(self.profile.content.handoff_recipient).strip()
         call_re = (
             r"\b(llamad\w*|llam(?:amos|arte|arle|arlo|emos|en|e|o)\b|telefon\w*|contact\w*|"
-            r"agend\w*|equipo\b|hablar con\b|paso con\b)"
+            r"agend\w*|equipo\b|hablar con\b|paso con\b|diagnostic\w*|revision gratuita"
         )
+        if recipient:
+            call_re += r"|con " + re.escape(recipient)
+        call_re += r")\b"
         if re.search(call_re, folded_q):
             return True
         if re.search(call_re, normalize_es(stripped)) and re.fullmatch(
                 r"\s*(te gustaria|quieres|te parece(?: bien)?|te va bien|te viene bien)\s*", folded_q
             ):
-            return not any(normalize_es(stripped).endswith(normalize_es(q)) for q in _FOLLOW_UP_QUESTIONS)
+            return not any(normalize_es(stripped).endswith(normalize_es(q)) for q in self._follow_ups())
         return False
 
     def _mark_call(self, reply: str, state: Any) -> None:
@@ -707,18 +777,23 @@ class ConversationEngine:
             return True
         return bool(state.turns_since_call >= _CALL_CADENCE_TURNS)
 
+    def _follow_ups(self) -> tuple[str, ...]:
+        return self.profile.content.follow_ups or _FOLLOW_UP_QUESTIONS
+
     def _next_call_question(self, state: Any) -> str:
-        q = _CALL_QUESTIONS[state.call_question_index % len(_CALL_QUESTIONS)]
+        questions: tuple[str, ...] = self.profile.content.call_questions or _CALL_QUESTIONS
+        q: str = questions[state.call_question_index % len(questions)]
         state.call_question_index += 1
         return q
 
     def _next_follow_up(self, state: Any) -> str:
-        if len(state.asked_cal) >= _MAX_CAL_QUESTIONS:
+        follow_ups = self._follow_ups()
+        if len(state.asked_cal) >= len(follow_ups):
             state.pending_qualification = None
             return _GENERIC_FOLLOW_UP
-        idx = state.follow_up_index % len(_FOLLOW_UP_QUESTIONS)
+        idx: int = state.follow_up_index % len(follow_ups)
         state.follow_up_index += 1
-        q = _FOLLOW_UP_QUESTIONS[idx]
+        q: str = follow_ups[idx]
         cal_id = _CAL_IDS[idx]
         if cal_id not in state.asked_cal:
             state.asked_cal.append(cal_id)
@@ -731,7 +806,9 @@ class ConversationEngine:
             return
         if self._is_greeting(folded) or self._looks_like_question(message, folded):
             return
-        if _RAM_BOT_ASK.search(folded) or self._is_confused_message(message, folded):
+        if _RAM_BOT_ASK.search(folded) or (
+            self._is_confused_message(message, folded) and not self._is_numeric_answer(message)
+        ):
             return
         answer = message.strip()
         state.qualification_answers.append((pending, answer))
@@ -807,8 +884,9 @@ class ConversationEngine:
     def _build_system_prompt(self) -> str:
         c = self.profile.content
         faq = "\n".join(f"- {p.answer or p.text}" for p in self.profile.passages[:8])
+        role = c.agent_role or f"el asistente de {c.product_name}"
         return "\n".join([
-            f"Eres el asistente de {c.product_name}. Eres una inteligencia artificial y te presentas con honestidad. "
+            f"Eres {role}. Eres una inteligencia artificial y te presentas con honestidad. "
             "Escribes como una persona cercana, empática y clara, con tuteo natural en español de España. "
             "Escuchas antes de proponer nada.",
             "",

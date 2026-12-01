@@ -78,6 +78,7 @@ class ApprovedContent:
     handoff_message: str
     # Optional parity/profile fields.
     formation_name: str = ""
+    agent_role: str = ""
     company_presentation: str = ""
     general_description: str = ""
     methodology: str = ""
@@ -88,6 +89,11 @@ class ApprovedContent:
     sensitive_topic_reply: str = ""
     low_confidence_reply: str = ""
     initial_message: str = ""
+    # Booking link (Calendly/Cal.com/Google Calendar) offered when a lead accepts a call.
+    booking_url: str = ""
+    # Profile-owned conversational questions (fall back to core defaults when empty).
+    follow_ups: tuple[str, ...] = ()
+    call_questions: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
