@@ -404,20 +404,27 @@ class ConversationEngine:
         if _SKIP_ANSWER.fullmatch(folded.strip()):
             state.pending_qualification = None
             return self._with_closing("Sin problema, no pasa nada.", False, state)
-        if _DECISION_MAKER_STATEMENT.search(folded):
-            field = "decision_maker"
-        elif _DEADLINE_STATEMENT.search(folded):
-            field = "deadline"
-        elif self._is_budget_answer(folded):
-            field = "budget"
-        else:
+        captured: list[tuple[str, str, bool]] = []
+        dm = _DECISION_MAKER_STATEMENT.search(message)
+        if dm:
+            captured.append(("decision_maker", dm.group(0), bool(state.lead.decision_maker)))
+        dl = _DEADLINE_STATEMENT.search(message)
+        if dl:
+            captured.append(("deadline", dl.group(0), bool(state.lead.deadline)))
+        bm = _BUDGET_ANSWER.search(message)
+        if bm:
+            captured.append(("budget", bm.group(0), bool(state.lead.budget)))
+        if not captured:
             return None
-        answer = message.strip()
-        updating = bool(getattr(state.lead, field))
-        setattr(state.lead, field, answer)
-        state.qualification_answers.append((field, answer))
+        for field_name, value, _ in captured:
+            setattr(state.lead, field_name, value)
+            state.qualification_answers.append((field_name, value))
         state.pending_qualification = None
-        ack = self._qualification_ack(field, answer, folded, updating)
+        if len(captured) == 1:
+            field_name, value, updating = captured[0]
+            ack = self._qualification_ack(field_name, value, folded, updating)
+        else:
+            ack = "Perfecto, lo anoto todo."
         return self._with_closing(ack, False, state)
 
     def _input_guard_reply(self, message: str, folded: str) -> tuple[str, str, bool] | None:
