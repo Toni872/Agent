@@ -13,8 +13,9 @@ SCRIPT9_PROMPTS = PromptSet(
         "dilo y ofrece confirmarlo con Antonio."
     ),
     catalog=(
-        "Servicios: Agente Comercial 360 (capta, cualifica y agenda por WhatsApp y web, "
-        "integrado con CRM). Motor de datos en Python (scraping, limpieza, documentos) "
+        "Servicios: Agente Comercial 360 (capta, cualifica y agenda por web, "
+        "integrado con CRM; WhatsApp próximamente). Motor de datos en Python "
+        "(scraping, limpieza, documentos) "
         "como capacidad interna."
     ),
     objections=(

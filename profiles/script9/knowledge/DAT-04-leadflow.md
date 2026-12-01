@@ -16,4 +16,4 @@ version: 1
 approved_by: antonio
 approved_at: 2026-11-30
 ---
-El Agente Comercial 360 capta cada lead por WhatsApp y web, lo cualifica con tu cliente ideal y agenda la reunión directamente en tu CRM. Tú cierras; el agente te pone la cita.
+El Agente Comercial 360 capta cada lead por web, lo cualifica con tu cliente ideal y agenda la reunión directamente en tu CRM. Tú cierras; el agente te pone la cita. WhatsApp, próximamente.

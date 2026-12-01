@@ -16,4 +16,4 @@ version: 1
 approved_by: antonio
 approved_at: 2026-11-30
 ---
-En Script9 ponemos un agente comercial 360 en tu WhatsApp y tu web: capta cada lead, lo cualifica con tu cliente ideal y agenda la reunión en tu CRM. Debajo hay un motor de datos (scripts en Python para scraping, limpieza y documentos) y una integración nativa con tu CRM.
+En Script9 ponemos un agente comercial 360 en tu web: capta cada lead, lo cualifica con tu cliente ideal y agenda la reunión en tu CRM. WhatsApp próximamente. Debajo hay un motor de datos (scripts en Python para scraping, limpieza y documentos) y una integración nativa con tu CRM.

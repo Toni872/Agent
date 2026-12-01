@@ -16,4 +16,4 @@ version: 1
 approved_by: antonio
 approved_at: 2026-11-30
 ---
-Hacemos soporte autónomo 24/7: agentes que resuelven tickets repetitivos consultando en tiempo real tu base de datos o ERP, con transferencia a un humano cuando la consulta lo requiere. Funciona por web, WhatsApp o Slack.
+Hacemos soporte autónomo 24/7: agentes que resuelven tickets repetitivos consultando en tiempo real tu base de datos o ERP, con transferencia a un humano cuando la consulta lo requiere. Funciona por web.

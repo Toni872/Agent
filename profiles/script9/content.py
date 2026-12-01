@@ -1,7 +1,7 @@
 """Approved copy for the Script9 profile (Antonio Lloret's own business).
 
 All copy is in Spain Spanish (tuteo), no voseo. Script9 = el agente comercial
-360 para pymes B2B: capta, cualifica y agenda por WhatsApp y web, con el CRM
+360 para pymes B2B: capta, cualifica y agenda por web, con el CRM
 como fuente de verdad.
 """
 
@@ -12,12 +12,13 @@ SCRIPT9_CONTENT = ApprovedContent(
     formation_name="Script9 — Agente Comercial 360 para pymes B2B",
     agent_role="el agente comercial de Script9",
     company_presentation=(
-        "Script9 es el agente comercial 360 para pymes B2B que venden por WhatsApp y web. "
+        "Script9 es el agente comercial 360 para pymes B2B que venden por web. "
         "Capta cada lead, lo cualifica con tu cliente ideal y agenda la reunión "
-        "directamente en tu CRM, en tu tono y sin que cambies de herramientas."
+        "directamente en tu CRM, en tu tono y sin que cambies de herramientas. "
+        "WhatsApp, próximamente."
     ),
     general_description=(
-        "Responde por WhatsApp y web, cualifica con tu ICP y agenda la reunión en tu CRM; "
+        "Responde por web, cualifica con tu ICP y agenda la reunión en tu CRM; "
         "el agente te pone la cita, tú cierras."
     ),
     methodology=(
@@ -31,11 +32,11 @@ SCRIPT9_CONTENT = ApprovedContent(
     ),
     greeting=(
         "¡Buenas! 😊 Soy el agente comercial de Script9 y, para que lo sepas desde el principio, soy una IA. "
-        "Ayudo a pymes B2B a captar, cualificar y agendar sus leads por WhatsApp y web. ¿Qué te trae por aquí?"
+        "Ayudo a pymes B2B a captar, cualificar y agendar sus leads por web. ¿Qué te trae por aquí?"
     ),
     initial_message=(
         "¡Buenas! 😊 Soy el agente comercial de Script9 y, para que lo sepas desde el principio, soy una IA. "
-        "Ayudo a pymes B2B a captar, cualificar y agendar sus leads por WhatsApp y web. ¿Qué te trae por aquí?"
+        "Ayudo a pymes B2B a captar, cualificar y agendar sus leads por web. ¿Qué te trae por aquí?"
     ),
     fallback=(
         "Eso prefiero confirmártelo bien para no decirte nada incorrecto. "
@@ -55,8 +56,9 @@ SCRIPT9_CONTENT = ApprovedContent(
         "o te pongo en contacto con él?"
     ),
     catalogue_answer=(
-        "En Script9 ponemos un agente comercial 360 en tu WhatsApp y tu web: capta cada lead, "
-        "lo cualifica con tu cliente ideal y agenda la reunión en tu CRM. Debajo hay un motor "
+        "En Script9 ponemos un agente comercial 360 en tu web: capta cada lead, "
+        "lo cualifica con tu cliente ideal y agenda la reunión en tu CRM. WhatsApp próximamente. "
+        "Debajo hay un motor "
         "de datos (scripts en Python para scraping, limpieza y documentos) que lo alimenta "
         "con tu información real."
     ),
@@ -70,8 +72,7 @@ SCRIPT9_CONTENT = ApprovedContent(
         "y un medio de contacto, que usaremos únicamente para esto. ¿Me los dejas por aquí?"
     ),
     call_accepted_reply=(
-        "¡Genial! Antonio se pondrá en contacto contigo para concretarlo. "
-        "¿Hay algo más en lo que pueda ayudarte ahora?"
+        "¡Genial! Antonio se pondrá en contacto contigo para concretarlo."
     ),
     complaint_reply=(
         "Lo siento, no era mi intención molestarte. No voy a insistir: prefiero que Antonio "

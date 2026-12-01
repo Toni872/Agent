@@ -16,4 +16,4 @@ version: 1
 approved_by: antonio
 approved_at: 2026-11-30
 ---
-Script9 es el agente comercial 360 para pymes B2B: capta cada lead por WhatsApp y web, lo cualifica con tu cliente ideal y agenda la reunión directamente en tu CRM, en tu tono y sin que cambies de herramientas.
+Script9 es el agente comercial 360 para pymes B2B: capta cada lead por web, lo cualifica con tu cliente ideal y agenda la reunión directamente en tu CRM, en tu tono y sin que cambies de herramientas. WhatsApp, próximamente.

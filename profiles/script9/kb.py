@@ -11,11 +11,11 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         vigencia="2026-11-30",
         contexto="Descripción general de Script9.",
         text=(
-            "Script9 es el agente comercial 360 para pymes B2B: capta cada lead por WhatsApp "
-            "y web, lo cualifica y agenda la reunión en tu CRM."
+            "Script9 es el agente comercial 360 para pymes B2B: capta cada lead por web, "
+            "lo cualifica y agenda la reunión en tu CRM. WhatsApp, próximamente."
         ),
         answer=(
-            "Script9 es el agente comercial 360 para pymes B2B. Capta cada lead por WhatsApp y web, "
+            "Script9 es el agente comercial 360 para pymes B2B. Capta cada lead por web, "
             "lo cualifica con tu cliente ideal y agenda la reunión directamente en tu CRM, en tu tono "
             "y sin que cambies de herramientas."
         ),
@@ -32,12 +32,13 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         vigencia="2026-11-30",
         contexto="Catálogo de servicios de Script9.",
         text=(
-            "Agente Comercial 360 en WhatsApp y web: capta, cualifica y agenda; motor de datos "
-            "en Python e integración nativa con CRM."
+            "Agente Comercial 360 en tu web: capta, cualifica y agenda; motor de datos "
+            "en Python e integración nativa con CRM. WhatsApp, próximamente."
         ),
         answer=(
-            "En Script9 ponemos un agente comercial 360 en tu WhatsApp y tu web: capta cada lead, "
-            "lo cualifica con tu cliente ideal y agenda la reunión en tu CRM. Debajo hay un motor "
+            "En Script9 ponemos un agente comercial 360 en tu web: capta cada lead, "
+            "lo cualifica con tu cliente ideal y agenda la reunión en tu CRM. WhatsApp próximamente. "
+            "Debajo hay un motor "
             "de datos (scripts en Python para scraping, limpieza y documentos) y una integración "
             "nativa con tu CRM."
         ),
@@ -75,11 +76,11 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         vigencia="2026-11-30",
         contexto="Agente Comercial 360 (oferta estrella).",
         text=(
-            "El Agente Comercial 360 capta cada lead por WhatsApp y web, lo cualifica con tu "
+            "El Agente Comercial 360 capta cada lead por web, lo cualifica con tu "
             "cliente ideal y agenda la reunión en tu CRM."
         ),
         answer=(
-            "El Agente Comercial 360 capta cada lead por WhatsApp y web, lo cualifica con tu cliente "
+            "El Agente Comercial 360 capta cada lead por web, lo cualifica con tu cliente "
             "ideal y agenda la reunión directamente en tu CRM. Tú cierras; el agente te pone la cita."
         ),
         keywords=("agente comercial", "agente comercial 360", "captacion", "agendado", "whatsapp"),
@@ -93,15 +94,15 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         etapa="qualify",
         idioma="es-ES",
         vigencia="2026-11-30",
-        contexto="Canales del Agente Comercial 360 (web y WhatsApp).",
+        contexto="Disponibilidad de canales del Agente Comercial 360.",
         text=(
-            "El Agente Comercial 360 habla con tus leads en WhatsApp y en tu web: cualifica "
-            "a cada visitante y agenda citas en tu calendario."
+            "El Agente Comercial 360 está disponible por web. El canal de WhatsApp "
+            "estará disponible próximamente."
         ),
         answer=(
-            "El Agente Comercial 360 habla con tus leads en WhatsApp y en tu web. Interactúa "
-            "con cada visitante, identifica su necesidad, lo cualifica y agenda una cita "
-            "directamente en tu calendario."
+            "Ahora mismo el Agente Comercial 360 trabaja por web: cualifica cada visitante "
+            "y agenda una cita directamente en tu calendario. WhatsApp estará disponible "
+            "próximamente."
         ),
         keywords=("agente comercial", "whatsapp", "web", "canales", "chatbot"),
         terms=("agente en whatsapp", "agente en web", "canales", "chatbot"),
