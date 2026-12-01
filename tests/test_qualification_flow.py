@@ -90,3 +90,25 @@ async def test_acceptance_after_qualified_proposal_escalates() -> None:
     reply2 = await engine.handle("s", "Me parece bien")
     assert reply2.escalated is True
     assert profile.content.booking_url in reply2.text
+
+
+async def test_skip_answer_advances_without_capture() -> None:
+    profile = load_profile("script9")
+    engine = ConversationEngine(profile, store=InMemorySessionStore())
+    await engine.handle("s", "Hola")
+    reply = await engine.handle("s", "no sé")
+    state = await engine.store.get("s")
+    assert "Sin problema" in reply.text
+    assert state.lead.objective is None
+
+
+async def test_budget_update_overwrites() -> None:
+    profile = load_profile("script9")
+    engine = ConversationEngine(profile, store=InMemorySessionStore())
+    await engine.handle("s", "Hola")
+    await engine.handle("s", "2000 euros")
+    state = await engine.store.get("s")
+    assert state.lead.budget == "2000 euros"
+    reply = await engine.handle("s", "en realidad 3000 euros")
+    assert state.lead.budget == "en realidad 3000 euros"
+    assert "actualizo" in reply.text

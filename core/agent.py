@@ -106,6 +106,11 @@ _BUDGET_ANSWER = re.compile(
     r"\bpresupuesto\s+(?:de|es|ronda|sobre)\b",
     re.IGNORECASE,
 )
+_SKIP_ANSWER = re.compile(
+    r"^(?:no se|no lo se|ni idea|da igual|me da igual|no quiero contestar(?:te)?|"
+    r"prefiero no (?:decirlo|contestarlo)|no quiero decir(?:te)?lo|paso|siguiente(?: pregunta)?)[\s.!]*$",
+    re.IGNORECASE,
+)
 _HIGH_INTENT = re.compile(
     r"\b(?:cuanto antes|lo antes posible|pronto|esta semana|este mes|ya quiero|"
     r"quiero empezar ya|plazo corto|tengo prisa|lo decido yo|decido yo|yo decido|soy quien decide|sin consultar)\b"
@@ -379,7 +384,9 @@ class ConversationEngine:
     def _is_budget_answer(self, folded: str) -> bool:
         return bool(_BUDGET_ANSWER.search(folded))
 
-    def _qualification_ack(self, field: str, message: str, folded: str) -> str:
+    def _qualification_ack(self, field: str, message: str, folded: str, updating: bool) -> str:
+        if updating:
+            return "Anotado, lo actualizo."
         if field == "decision_maker":
             if _SELF_DECISION.search(folded):
                 return "Perfecto, entonces lo decides tú."
@@ -394,19 +401,23 @@ class ConversationEngine:
         """Deterministic capture of BANT answers regardless of the pending field."""
         if self._looks_like_question(message, folded):
             return None
-        if _DECISION_MAKER_STATEMENT.search(folded) and not state.lead.decision_maker:
+        if _SKIP_ANSWER.fullmatch(folded.strip()):
+            state.pending_qualification = None
+            return self._with_closing("Sin problema, no pasa nada.", False, state)
+        if _DECISION_MAKER_STATEMENT.search(folded):
             field = "decision_maker"
-        elif _DEADLINE_STATEMENT.search(folded) and not state.lead.deadline:
+        elif _DEADLINE_STATEMENT.search(folded):
             field = "deadline"
-        elif self._is_budget_answer(folded) and not state.lead.budget:
+        elif self._is_budget_answer(folded):
             field = "budget"
         else:
             return None
         answer = message.strip()
+        updating = bool(getattr(state.lead, field))
         setattr(state.lead, field, answer)
         state.qualification_answers.append((field, answer))
         state.pending_qualification = None
-        ack = self._qualification_ack(field, answer, folded)
+        ack = self._qualification_ack(field, answer, folded, updating)
         return self._with_closing(ack, False, state)
 
     def _input_guard_reply(self, message: str, folded: str) -> tuple[str, str, bool] | None:
