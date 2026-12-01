@@ -110,5 +110,17 @@ async def test_budget_update_overwrites() -> None:
     state = await engine.store.get("s")
     assert state.lead.budget == "2000 euros"
     reply = await engine.handle("s", "en realidad 3000 euros")
-    assert state.lead.budget == "en realidad 3000 euros"
+    assert state.lead.budget == "3000 euros"
     assert "actualizo" in reply.text
+
+
+async def test_multi_answer_message_captures_all() -> None:
+    profile = load_profile("script9")
+    engine = ConversationEngine(profile, store=InMemorySessionStore())
+    await engine.handle("s", "Hola")
+    reply = await engine.handle("s", "Mi socio y yo, en un mes, 5000 euros")
+    state = await engine.store.get("s")
+    assert state.lead.decision_maker == "Mi socio y yo"
+    assert state.lead.deadline == "en un mes"
+    assert state.lead.budget == "5000 euros"
+    assert "anoto" in reply.text
