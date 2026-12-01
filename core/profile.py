@@ -94,6 +94,10 @@ class ApprovedContent:
     # Profile-owned conversational questions (fall back to core defaults when empty).
     follow_ups: tuple[str, ...] = ()
     call_questions: tuple[str, ...] = ()
+    # Target LeadProfile field for each follow_up (same length as follow_ups).
+    # Empty string means "log the answer only". Empty tuple falls back to the
+    # core course-centric mapping for backward compatibility.
+    follow_up_fields: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

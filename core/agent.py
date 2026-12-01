@@ -88,6 +88,24 @@ _BOOKING_LINK_REQUEST = re.compile(
     r"\bagendar (?:la )?cita\b|\bdonde (?:reservo|agendo)\b",
     re.IGNORECASE,
 )
+_DECISION_MAKER_STATEMENT = re.compile(
+    r"\b(?:lo decido yo|decido yo|yo decido|soy yo quien decide|depende de m[ií]|"
+    r"lo decido sol[oa]|mi socio y yo|lo decidimos(?: los dos| entre los dos| en equipo| mi socio y yo| juntos)?|"
+    r"lo comentar[eé] con mi (?:socio|jefe|equipo|pareja)|decidirlo en equipo)\b",
+    re.IGNORECASE,
+)
+_DEADLINE_STATEMENT = re.compile(
+    r"\b(?:en un mes|este mes|el mes que viene|en (?:una|dos|tres|un par de|\d+) seman\w*|"
+    r"en (?:unos )?(?:\d+ )?d[ií]as|cuanto antes|lo antes posible|ya quiero|urgente|"
+    r"este (?:trimestre|a[ñn]o)|antes de fin de (?:a[ñn]o|mes))\b",
+    re.IGNORECASE,
+)
+_BUDGET_ANSWER = re.compile(
+    r"\b\d[\d.,]*\s*(?:€|euros?|d[oó]lares?|\$)\b|"
+    r"\b(?:un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d+) mil\s+(?:euros?|d[oó]lares?)\b|"
+    r"\bpresupuesto\s+(?:de|es|ronda|sobre)\b",
+    re.IGNORECASE,
+)
 _HIGH_INTENT = re.compile(
     r"\b(?:cuanto antes|lo antes posible|pronto|esta semana|este mes|ya quiero|"
     r"quiero empezar ya|plazo corto|tengo prisa|lo decido yo|decido yo|yo decido|soy quien decide|sin consultar)\b"
@@ -244,6 +262,14 @@ class ConversationEngine:
         if escalation is not None:
             return await self._fire_handoff(session_id, escalation, message, state)
 
+        # Deterministic BANT answer capture (deadline / decision-maker / budget).
+        qual_reply = self._qualification_answer(message, folded, state)
+        if qual_reply is not None:
+            r = AgentReply(text=qual_reply, intent="conversation", guard="qualification")
+            await self._record(session_id, message, r)
+            self._mark_call(r.text, state)
+            return r
+
         # Deterministic approved answers for sensitive/high-risk topics
         guard_hit = self._input_guard_reply(message, folded)
         if guard_hit is not None:
@@ -340,6 +366,49 @@ class ConversationEngine:
             return None
         return f"Claro, aquí tienes el enlace para reservar la llamada de 15 min: {booking}"
 
+    def _field_for(self, cal_id: str) -> str | None:
+        fields = self.profile.content.follow_up_fields
+        if fields:
+            try:
+                idx = _CAL_IDS.index(cal_id)
+            except ValueError:
+                return _CAL_FIELD.get(cal_id)
+            return fields[idx] or None
+        return _CAL_FIELD.get(cal_id)
+
+    def _is_budget_answer(self, folded: str) -> bool:
+        return bool(_BUDGET_ANSWER.search(folded))
+
+    def _qualification_ack(self, field: str, message: str, folded: str) -> str:
+        if field == "decision_maker":
+            if _SELF_DECISION.search(folded):
+                return "Perfecto, entonces lo decides tú."
+            return "Claro, mejor decidirlo en equipo."
+        if field == "deadline":
+            return "Entendido, lo tengo en cuenta."
+        if field == "budget":
+            return "Perfecto, con eso me hago una idea para ajustar la propuesta."
+        return "Gracias."
+
+    def _qualification_answer(self, message: str, folded: str, state: Any) -> str | None:
+        """Deterministic capture of BANT answers regardless of the pending field."""
+        if self._looks_like_question(message, folded):
+            return None
+        if _DECISION_MAKER_STATEMENT.search(folded) and not state.lead.decision_maker:
+            field = "decision_maker"
+        elif _DEADLINE_STATEMENT.search(folded) and not state.lead.deadline:
+            field = "deadline"
+        elif self._is_budget_answer(folded) and not state.lead.budget:
+            field = "budget"
+        else:
+            return None
+        answer = message.strip()
+        setattr(state.lead, field, answer)
+        state.qualification_answers.append((field, answer))
+        state.pending_qualification = None
+        ack = self._qualification_ack(field, answer, folded)
+        return self._with_closing(ack, False, state)
+
     def _input_guard_reply(self, message: str, folded: str) -> tuple[str, str, bool] | None:
         """Return (reply, guard_name, register_doubt) for deterministic input guards."""
         from core.rules import _GUARANTEE_INPUT, _INJECTION_PATTERN, evaluate_guards
@@ -351,7 +420,7 @@ class ConversationEngine:
             return self.profile.content.fallback, "injection", True
         if _GUARANTEE_INPUT.search(folded):
             return self.profile.content.fallback, "forbidden", True
-        if self._is_price_question(folded):
+        if self._is_price_question(folded) and not self._is_budget_answer(folded):
             return self._approved_call_reply(self.profile.content.price_reply), "price", False
         if self._is_financing_question(folded):
             return self._approved_call_reply(self.profile.content.financing_reply), "financing", False
@@ -775,7 +844,8 @@ class ConversationEngine:
             return False
         if _CALL_INTENT.search(folded):
             return True
-        return bool(state.turns_since_call >= _CALL_CADENCE_TURNS)
+        qualified = len(state.asked_cal) >= len(self._follow_ups())
+        return bool(qualified and state.turns_since_call >= _CALL_CADENCE_TURNS)
 
     def _follow_ups(self) -> tuple[str, ...]:
         return self.profile.content.follow_ups or _FOLLOW_UP_QUESTIONS
@@ -788,9 +858,13 @@ class ConversationEngine:
 
     def _next_follow_up(self, state: Any) -> str:
         follow_ups = self._follow_ups()
+        pending = state.pending_qualification
+        if pending is not None and pending in _CAL_IDS:
+            pending_idx = _CAL_IDS.index(pending)
+            return follow_ups[pending_idx % len(follow_ups)]
         if len(state.asked_cal) >= len(follow_ups):
             state.pending_qualification = None
-            return _GENERIC_FOLLOW_UP
+            return self._next_call_question(state)
         idx: int = state.follow_up_index % len(follow_ups)
         state.follow_up_index += 1
         q: str = follow_ups[idx]
@@ -799,6 +873,15 @@ class ConversationEngine:
             state.asked_cal.append(cal_id)
         state.pending_qualification = cal_id
         return q
+
+    def _answer_matches_field(self, field: str, folded: str) -> bool:
+        if field == "deadline":
+            return bool(_DEADLINE_STATEMENT.search(folded))
+        if field == "decision_maker":
+            return bool(_DECISION_MAKER_STATEMENT.search(folded))
+        if field == "budget":
+            return self._is_budget_answer(folded) or bool(re.fullmatch(r"\d[\d.,]*", folded.strip()))
+        return True
 
     def _capture_qualification(self, message: str, folded: str, state: Any) -> None:
         pending = state.pending_qualification
@@ -810,9 +893,11 @@ class ConversationEngine:
             self._is_confused_message(message, folded) and not self._is_numeric_answer(message)
         ):
             return
+        field = self._field_for(pending)
+        if field is not None and not self._answer_matches_field(field, folded):
+            return
         answer = message.strip()
         state.qualification_answers.append((pending, answer))
-        field = _CAL_FIELD.get(pending)
         if field is not None:
             setattr(state.lead, field, answer)
         state.pending_qualification = None
@@ -875,6 +960,7 @@ class ConversationEngine:
             ("disponibilidad", p.availability),
             ("plazo", p.deadline),
             ("decisor", p.decision_maker),
+            ("presupuesto", p.budget),
             ("nombre", p.name),
         ]:
             if v:

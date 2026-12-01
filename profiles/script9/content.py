@@ -95,6 +95,14 @@ SCRIPT9_CONTENT = ApprovedContent(
         "¿Esto lo decides tú o lo comentarías con alguien más de tu equipo?",
         "¿Tienes un rango de presupuesto en mente para esto?",
     ),
+    follow_up_fields=(
+        "objective",
+        "",
+        "",
+        "deadline",
+        "decision_maker",
+        "budget",
+    ),
     call_questions=(
         "Por lo que me cuentas, creo que esto puede encajarte. "
         "¿Prefieres que te envíe más información por aquí o que Antonio te llame unos minutos?",
