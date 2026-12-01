@@ -70,7 +70,7 @@ async def test_price_guard_marks_call_proposal() -> None:
     profile = load_profile("script9")
     store = InMemorySessionStore()
     engine = ConversationEngine(profile, store=store)
-    await engine.handle("s", "2000 euros")
+    await engine.handle("s", "¿cuánto cuesta?")
     state = await store.get("s")
     assert state.call_proposed_last_turn is True
 
