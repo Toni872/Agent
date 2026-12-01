@@ -14,3 +14,5 @@
 {"query":"¿Por qué código a medida y no una herramienta no-code?","expected_id":"DAT-14","tipo":"dato_cliente"}
 {"query":"Ya tenemos un CRM","expected_id":"DAT-15","tipo":"dato_cliente"}
 {"query":"¿Cómo garantizáis la seguridad de los datos?","expected_id":"DAT-16","tipo":"dato_cliente"}
+{"query":"¿Esto no lo puede hacer cualquier programador junior?","expected_id":"DAT-17","tipo":"dato_cliente"}
+{"query":"¿Cómo gestionáis las objeciones en ventas?","expected_id":"DAT-18","tipo":"metodologia"}
