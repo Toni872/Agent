@@ -26,6 +26,66 @@ async def test_demo_call_accepted_has_no_booking_link() -> None:
     assert "reservar tu hueco" not in reply.text.lower()
 
 
+async def test_explicit_booking_link_request_returns_url() -> None:
+    profile = load_profile("script9")
+    engine = ConversationEngine(profile, store=InMemorySessionStore())
+    reply = await engine.handle("s", "Envíame el link para reservar")
+    assert profile.content.booking_url in reply.text
+    assert "¿Hay algo más" not in reply.text
+
+
+async def test_booking_link_request_after_handoff_returns_url() -> None:
+    profile = load_profile("script9")
+    store = InMemorySessionStore()
+    engine = ConversationEngine(profile, store=store)
+    await engine.handle("s", "Sí, llamadme")
+    reply = await engine.handle("s", "Envíame el enlace para reservar")
+    assert profile.content.booking_url in reply.text
+
+
+async def test_generic_acceptance_after_call_proposal_escalates() -> None:
+    profile = load_profile("script9")
+    store = InMemorySessionStore()
+    state = await store.get("s")
+    state.call_proposed_last_turn = True
+    engine = ConversationEngine(profile, store=store)
+    reply = await engine.handle("s", "Me parece bien")
+    assert reply.escalated is True
+    assert profile.content.booking_url in reply.text
+    assert "¿Hay algo más" not in reply.text
+
+
+async def test_bare_number_is_accepted_as_qualification_answer() -> None:
+    profile = load_profile("script9")
+    store = InMemorySessionStore()
+    state = await store.get("s")
+    state.pending_qualification = "CAL-02"
+    engine = ConversationEngine(profile, store=store)
+    reply = await engine.handle("s", "200")
+    assert "perdido" not in reply.text.lower()
+    assert state.pending_qualification is None
+
+
+async def test_price_guard_marks_call_proposal() -> None:
+    profile = load_profile("script9")
+    store = InMemorySessionStore()
+    engine = ConversationEngine(profile, store=store)
+    await engine.handle("s", "2000 euros")
+    state = await store.get("s")
+    assert state.call_proposed_last_turn is True
+
+
+async def test_explicit_diagnostic_request_after_proposal_escalates() -> None:
+    profile = load_profile("script9")
+    store = InMemorySessionStore()
+    state = await store.get("s")
+    state.call_proposed_last_turn = True
+    engine = ConversationEngine(profile, store=store)
+    reply = await engine.handle("s", "quiero un diagnostico gratuito")
+    assert reply.escalated is True
+    assert profile.content.booking_url in reply.text
+
+
 def test_budget_qualification_wiring() -> None:
     assert _CAL_FIELD["CAL-06"] == "budget"
     assert hasattr(LeadProfile(), "budget")
