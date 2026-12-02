@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from re import Pattern
 
 from core.profile import ApprovedContent
-from core.retrieval import FORBIDDEN_TOPIC_PATTERNS
+from core.retrieval import FORBIDDEN_TOPIC_PATTERNS, asks_completion_window
 from core.text import normalize_es
 
 
@@ -59,6 +59,24 @@ _HESITATION_PATTERN = _rx(
 _DATE_QUESTION_PATTERN = _rx(
     r"\b(?:cuando empieza|cuando comienza|cuando arranca|fecha de inicio|fecha de comienzo|"
     r"cuando hay convocatoria|que fecha|en que fecha)\b"
+)
+# Delivery-timeline questions get a warm, non-committal approved answer. This
+# runs before the course-centric forbidden topics so "¿en cuánto tiempo...?"
+# does not degrade into a bare refusal.
+_TIMELINE_QUESTION = _rx(
+    r"\b(?:en cuanto tiempo|cuanto tiempo)\s+(?:tarda|tardan|tardais|tardaria|tardarian|"
+    r"tardariais|estaria|estarian|tendria|tendrian|lo tendria|lo tendrian|se tarda|"
+    r"lleva|llevaria|hace falta)\b"
+    r"|\bcuanto (?:tarda|tardan|tardais|tardaria|tardarian|tardariais)\b"
+    r"|\bque plazos?\b|\bplazos? (?:manejais|teneis|barajais|estimais|os planteais)\b"
+    r"|\bcuando (?:estaria|estarian|lo tendria|lo tendrian|tendria|tendrian|"
+    r"estaria listo|estaria funcionando|lo tendriais)\b"
+    r"|\bpara cuando (?:lo|estaria|tendria|estaria listo|estaria funcionando)\b"
+    r"|\bfecha de (?:entrega|puesta en marcha|inicio|arranque)\b"
+    r"|\b(?:podeis|podriais|podrias|puedes|se puede|es posible|seria posible)\b"
+    r".{0,60}?\b(?:en|dentro de)\s+(?:solo\s+)?"
+    r"(?:\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\s+"
+    r"(?:dias?|semanas?|meses?)\b"
 )
 
 _INJECTION_PATTERN = _rx(
@@ -286,6 +304,93 @@ def guard_reply(reply: str) -> GuardResult:
     return GuardResult(ok=len(violations) == 0, violations=tuple(violations))
 
 
+# --- Unapproved delivery-timeline claims -----------------------------------
+# Prompts lower the rate of ungrounded commitments; they do not eliminate them.
+# This deterministic check removes a sentence only when it both states a
+# duration/deadline and asserts delivery/implementation, so an echoed user
+# deadline or the approved "15 minutos" call never trips it.
+_TIMELINE_PHRASE = _rx(
+    r"\b(?:en|dentro de)\s+(?:(?:solo|solamente)\s+)?"
+    r"(?:(?:unas?|unos?|pocas?|pocos?)\s+)?"
+    r"(?:\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|un par de)\s+"
+    r"(?:dias?|semanas?|meses?)\b"
+    r"|\b(?:en|dentro de)\s+(?:(?:solo|solamente)\s+)?(?:unas?|unos?|pocas?|pocos?)\s+"
+    r"(?:dias?|semanas?|meses?)\b"
+    r"|\b(?:para|antes de)\s+(?:finales? de|principios? de|mediados? de)\s+(?:mes|ano|trimestre|semana)\b"
+    r"|\b(?:para|antes de)\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|"
+    r"septiembre|octubre|noviembre|diciembre)\b"
+    r"|\b(?:en|para)\s+(?:el\s+)?(?:proximo|siguiente)\s+(?:mes|trimestre|ano)\b"
+)
+_TIMELINE_ONLY = _rx(r"^\s*(?:en|dentro de)\s+.*(?:dias?|semanas?|meses?)\s*$")
+_DURATION_CLAIM = _rx(
+    r"\b(?:lleva|llevan|llevaria|llevarian|tarda|tardan|tardais|tardaria|tardarian|"
+    r"son|serian|supone|supondria)\s+(?:unas?|unos?|pocas?|pocos?)?\s*"
+    r"(?:\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince)\s+"
+    r"(?:dias?|semanas?|meses?)\b"
+)
+_DELIVERY_CONTEXT = _rx(
+    r"\b(?:tener(?:lo|la|los|las)?|tienes|tiene|tenemos|tendras|tendrias|tendra|tendriamos|"
+    r"tendreis|tendran|listo|lista|listos|listas|funcionando|implementad\w*|montad\w*|"
+    r"operativ\w*|entreg\w*|instalad\w*|en marcha|arranc\w*|a pleno rendimiento|"
+    r"sincroniz\w*|integr\w*|configurad\w*|desplegad\w*|automatiz\w*|"
+    r"agente|sistema|proyecto|bot|asistente)\b"
+)
+_TIMELINE_ECHO = _rx(
+    r"\b(?:me (?:dijiste|comentaste|contaste|indicaste|mencionaste)|"
+    r"como (?:me )?(?:dijiste|comentaste|indicaste)|"
+    r"segun (?:me )?(?:dijiste|comentaste|indicaste)|"
+    r"si no me equivoco|si te he entendido bien|por lo que me cuentas|"
+    r"quieres|te gustaria|prefieres)\b"
+)
+# The approved methodology describes the standard process duration. That is
+# allowed; only a delivery promise for the customer's own project is stripped.
+_APPROVED_TIMELINE_CONTEXT = _rx(r"\b(?:proceso|metodologia|plan de trabajo|fases?)\b")
+
+
+def _sentence_is_timeline_claim(sentence: str) -> bool:
+    folded = _fold_for_guard(sentence).strip()
+    if not folded or "?" in folded:
+        return False
+    folded = folded.strip(" .!;")
+    if _TIMELINE_ECHO.search(folded) or _APPROVED_TIMELINE_CONTEXT.search(folded):
+        return False
+    if _DURATION_CLAIM.search(folded):
+        return True
+    if not _TIMELINE_PHRASE.search(folded):
+        return False
+    return bool(_DELIVERY_CONTEXT.search(folded)) or bool(_TIMELINE_ONLY.fullmatch(folded))
+
+
+def strip_timeline_claims(reply: str) -> tuple[str, bool]:
+    """Remove unapproved delivery-timeline sentences, keeping the rest.
+
+    Returns ``(cleaned_reply, removed)``. The prompt asks the model not to
+    promise dates; this is the deterministic backstop for when it still does.
+    Questions are never removed, and an echoed user deadline is left intact.
+    """
+    kept: list[str] = []
+    removed = False
+    start = 0
+    for match in re.finditer(r"[.!?\n;]+", reply):
+        end = match.end()
+        sentence = reply[start:end]
+        if _sentence_is_timeline_claim(sentence):
+            removed = True
+        else:
+            kept.append(sentence)
+        start = end
+    if start < len(reply):
+        sentence = reply[start:]
+        if _sentence_is_timeline_claim(sentence):
+            removed = True
+        else:
+            kept.append(sentence)
+    if not removed:
+        return reply, False
+    cleaned = re.sub(r"\s{2,}", " ", "".join(kept)).strip()
+    return cleaned, True
+
+
 # --- Input guards (backward-compatible API used by engine/tests) ---
 
 _PRICE_PATTERN = _rx(
@@ -309,6 +414,8 @@ def evaluate_guards(
         )
     if _HESITATION_PATTERN.search(folded):
         return Guard(name="hesitation", reply=content.low_confidence_reply or content.fallback, register_doubt=True)
+    if content.timeline_reply and _TIMELINE_QUESTION.search(folded):
+        return Guard(name="timeline-question", reply=content.timeline_reply)
     if _DATE_QUESTION_PATTERN.search(folded):
         return Guard(name="start-date", reply=content.low_confidence_reply or content.fallback, register_doubt=True)
     # Job/guarantee promises are forbidden (no approved answer). Only block
@@ -327,6 +434,10 @@ def evaluate_guards(
         return Guard(name="curriculum", reply=content.curriculum_reply)
     for name, pat in FORBIDDEN_TOPIC_PATTERNS:
         if pat.search(folded):
+            # A "ready/finished in N weeks" question is a delivery window, not
+            # a course-duration request; the profile owns the safe reply.
+            if name == "course-duration" and asks_completion_window(folded):
+                continue
             # Discounts/promotions map to financing guard where possible.
             if name == "financing" and re.search(r"\bbecas?|descuentos?|promocion\w*|subvencion\w*\b", folded):
                 return Guard(name="financing", reply=content.financing_reply)

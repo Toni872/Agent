@@ -31,16 +31,20 @@ SCRIPT9_CONTENT = ApprovedContent(
         "manual y escala sin contratar más personal. No garantizamos un número concreto de ventas."
     ),
     greeting=(
-        "¡Buenas! 😊 Soy el agente comercial de Script9 y, para que lo sepas desde el principio, soy una IA. "
+        "¡Hola! 😊 Soy el agente comercial de Script9 y, para que lo sepas desde el principio, soy una IA. "
         "Ayudo a pymes B2B a captar, cualificar y agendar sus leads por web. ¿Qué te trae por aquí?"
     ),
     initial_message=(
-        "¡Buenas! 😊 Soy el agente comercial de Script9 y, para que lo sepas desde el principio, soy una IA. "
+        "¡Hola! 😊 Soy el agente comercial de Script9 y, para que lo sepas desde el principio, soy una IA. "
         "Ayudo a pymes B2B a captar, cualificar y agendar sus leads por web. ¿Qué te trae por aquí?"
     ),
     fallback=(
         "Eso prefiero confirmártelo bien para no decirte nada incorrecto. "
         "¿Te parece si lo revisa Antonio contigo?"
+    ),
+    timeline_reply=(
+        "El plazo depende de las integraciones que necesites; no me gusta darte una fecha a ciegas. "
+        "En el diagnóstico lo aterrizamos con tu caso. ¿Qué sistemas tendrías que conectar?"
     ),
     price_reply=(
         "Cada proyecto es a medida, así que no doy una cifra sin entender tu caso. "
@@ -88,12 +92,12 @@ SCRIPT9_CONTENT = ApprovedContent(
     ),
     booking_url="https://cal.com/reunion-script9/chat-rapido",
     follow_ups=(
-        "¿Qué proceso o tarea te gustaría automatizar primero?",
-        "¿Qué herramientas usas hoy para eso (CRM, Excel, correo...)?",
-        "¿Cuánto volumen manejas, más o menos, por semana?",
-        "¿Cuándo te gustaría tenerlo funcionando?",
-        "¿Esto lo decides tú o lo comentarías con alguien más de tu equipo?",
-        "¿Tienes un rango de presupuesto en mente para esto?",
+        "Para centrarlo bien: ¿qué parte de tu día a día te gustaría quitarte de encima primero?",
+        "Y eso, ahora mismo, ¿lo llevas con el CRM, con Excel o un poco a mano?",
+        "Más o menos, ¿qué volumen de leads manejas al mes: unos pocos o bastantes?",
+        "Si te encajara, ¿para cuándo te gustaría tenerlo funcionando: pronto o sin prisa?",
+        "¿Esto lo decides tú por tu cuenta o lo ves con alguien más de tu equipo?",
+        "Para orientar la propuesta: ¿tienes un rango de presupuesto en mente o prefieres que lo veamos juntos?",
     ),
     follow_up_fields=(
         "objective",
@@ -104,9 +108,10 @@ SCRIPT9_CONTENT = ApprovedContent(
         "budget",
     ),
     call_questions=(
-        "Por lo que me cuentas, creo que esto puede encajarte. "
-        "¿Prefieres que te envíe más información por aquí o que Antonio te llame unos minutos?",
-        "¿Prefieres que lo veamos por aquí con calma o que Antonio te lo cuente en una llamada corta?",
-        "Cuando quieras avanzar, ¿te lo cuento por aquí o prefieres que te contacte Antonio?",
+        "Me alegra que lo veas claro. "
+        "¿Prefieres que te lo cuente Antonio en una llamada de 15 minutos o que te deje antes un resumen por aquí?",
+        "Si te parece, lo damos un paso: "
+        "¿lo vemos con Antonio en una llamada corta o preferís mirarlo por aquí con calma?",
+        "Cuando quieras, te lo cierro con Antonio. ¿Te reservo 15 minutos o prefieres que te escriba antes?",
     ),
 )

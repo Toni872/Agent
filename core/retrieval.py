@@ -391,16 +391,29 @@ class HybridIndex:
         return filtered[:top_k]
 
 
+def asks_completion_window(folded: str) -> bool:
+    """True when the text asks about finishing or being ready in a time window."""
+    return bool(
+        re.search(
+            r"\b(completar|terminar|finalizar|acabar|tener|tenerlo|tenerla|estar|"
+            r"estaria|estarian|funcionando|listo|lista|entregar|entregarlo|"
+            r"montar|montarlo|implementar|implementarlo)\b",
+            folded,
+        )
+        and re.search(
+            r"\b(cuanto|cuantos|cuantas|tiempo|plazo|duracion|ano|anos|meses|semanas|dias)\b",
+            folded,
+        )
+    )
+
+
 def is_forbidden_topic(query: str, extra_patterns: tuple[str, ...] = ()) -> str | None:
     from core.text import normalize_es
 
     folded = normalize_es(query)
-    asks_completion_window = bool(
-        re.search(r"\b(completar|terminar|finalizar|acabar)\b", folded)
-        and re.search(r"\b(cuanto|cuantos|cuantas|tiempo|plazo|duracion|ano|anos|meses|semanas)\b", folded)
-    )
+    completion_window = asks_completion_window(folded)
     for name, pattern in FORBIDDEN_TOPIC_PATTERNS:
-        if pattern.search(folded) and not (name == "course-duration" and asks_completion_window):
+        if pattern.search(folded) and not (name == "course-duration" and completion_window):
             return name
     for extra in extra_patterns:
         if re.search(extra, folded, re.IGNORECASE):

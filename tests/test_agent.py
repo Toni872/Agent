@@ -113,6 +113,16 @@ async def test_llm_output_is_guarded_before_return() -> None:
     assert "€" not in reply.text
 
 
+async def test_unapproved_timeline_is_removed_before_return() -> None:
+    engine = ConversationEngine(
+        _profile(),
+        llm=_EchoLLM("Podemos tenerlo listo en solo 4 semanas. ¿Te encaja?"),
+    )
+    reply = await engine.handle("s1", "¿qué incluye la formación en análisis de datos?")
+    assert "4 semanas" not in reply.text
+    assert reply.guard == "timeline"
+
+
 async def test_pii_is_redacted_before_llm_call() -> None:
     store = InMemorySessionStore()
     llm = _SpyLLM()

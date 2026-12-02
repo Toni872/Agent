@@ -34,7 +34,11 @@ def _auth() -> tuple[str, str]:
 
 
 async def test_chat_requires_auth_when_unconfigured() -> None:
-    app = create_app(load_profile("demo"), settings=Settings())
+    # Explicit None keeps the test independent of a developer's local .env.
+    app = create_app(
+        load_profile("demo"),
+        settings=Settings(agent_basic_auth_user=None, agent_basic_auth_password=None),
+    )
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.post("/chat", json={"session_id": "s", "message": "hola"})
     assert response.status_code == 503
