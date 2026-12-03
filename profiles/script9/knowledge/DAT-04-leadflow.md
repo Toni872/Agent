@@ -12,8 +12,8 @@ terms: [que es el agente comercial, agente comercial 360, captacion de leads, ag
 example_queries: ["¿Qué es el Agente Comercial 360?", "¿Qué incluye el agente?"]
 approved: true
 status: approved
-version: 1
+version: 2
 approved_by: antonio
-approved_at: 2026-11-30
+approved_at: 2026-12-02
 ---
-El Agente Comercial 360 capta cada lead por web, lo cualifica con tu cliente ideal y agenda la reunión directamente en tu CRM. Tú cierras; el agente te pone la cita. WhatsApp, próximamente.
+El agente comercial web responde con información aprobada y ayuda a entender cada oportunidad. Cuando alguien pide seguimiento, el equipo puede revisar la conversación en la bandeja. La conexión con CRM o calendarios no está activa en esta versión.

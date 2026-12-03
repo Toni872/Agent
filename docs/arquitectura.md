@@ -1,6 +1,6 @@
 # Arquitectura y comportamiento — Agent Core
 
-> Estado: 2026-11-30. Referencia técnica del motor. El nombre de producto y la licencia siguen pendientes (`docs/decisiones-pendientes.md`). Datos demo 100 % sintéticos.
+> Estado: 2026-12-02. Referencia técnica del motor. El nombre de producto y la licencia siguen pendientes (`docs/decisiones-pendientes.md`). Datos demo 100 % sintéticos.
 
 ## 1. Principios
 
@@ -17,7 +17,7 @@
 | `rules.py` | Guards de entrada y salida: STOP, inyección, handoff/escalado, objeción, fecha sin dato, patrones prohibidos de salida, extracción de teléfono. |
 | `retrieval.py` | Índice híbrido BM25 + TF-IDF/coseno + RRF + rerank; filtros `tipo/etapa/idioma/vigencia`; temas prohibidos; `retrieve`/`retrieve_top_k`. |
 | `knowledge.py` | Ingesta de `knowledge/DAT-*.md`, auditoría (metadata/vigencia/drafts), versionado, historial y `promote`. |
-| `contact.py` | Extracción/normalización de claves de contacto (email/teléfono) para `DO_NOT_CONTACT`. |
+| `contact.py` | Extracción de email/teléfono para seguimiento y normalización de claves `DO_NOT_CONTACT`. |
 | `session.py` | `SessionState`, `LeadProfile`, `Turn`, protocolo `SessionStore`, implementaciones en memoria y SQLite con serialización/rehidratación. |
 | `models.py` / `db.py` | Modelos SQLModel (`MessageRow`, `SessionStateRow`, `DoNotContactRow`), schema SQLite, migración best-effort y CRUD. |
 | `redaction.py` | Redacción de PII antes de persistir o enviar al LLM. |
@@ -31,7 +31,7 @@
 | `pilot_gate.py` | Gate fail-closed pre-publicación (content, KB/DAT, guards, evals, golden set, auditoría). |
 | `text.py` | Normalización: `normalize_es`, `strip_accents`, tokenización. |
 | `log.py` | Logging estructurado (structlog). |
-| `api/` | Superficie FastAPI: `app`, `auth` (Basic), routers `chat`, `health`, `metrics`. |
+| `api/` | Superficie FastAPI: `app`, `auth` (Basic), routers `chat`, `health`, `leads`, `metrics`. |
 
 ## 3. Flujo de una petición (`ConversationEngine.handle`)
 
@@ -75,9 +75,10 @@ Orden exacto (cada paso puede cortar la cadena):
 
 ## 7. Sesión y `DO_NOT_CONTACT`
 
-- `SessionState` guarda turnos, flags (`escalated`, `stopped`, `handoff_fired`), `conversation_status` (`active|handoff|stopped|do_not_contact`), contadores, presupuesto de tokens/coste y `LeadProfile` (nombre, objetivo, nivel, disponibilidad, plazo, decisor, estado emocional).
+- `SessionState` guarda turnos, flags (`escalated`, `stopped`, `handoff_fired`), `conversation_status` (`active|handoff|stopped|do_not_contact`), estado de solicitud de contacto, contadores y `LeadProfile` (nombre, contacto, objetivo, nivel, disponibilidad, plazo, decisor y presupuesto).
 - `SqliteSessionStore` serializa el estado completo y lo rehidrata al arrancar; un engine nuevo sobre el mismo store conserva el hilo (EVL-18).
 - `DoNotContactRow` persiste claves normalizadas de contacto (email/teléfono) para bloquear futuras sesiones/mensajes con la misma identidad.
+- `GET /leads` devuelve las conversaciones del perfil servido al operador autenticado; `web/app/leads` muestra la bandeja y permite exportar CSV. No escribe en un CRM.
 
 ## 8. Conocimiento (DAT) y aprobación
 
@@ -91,9 +92,13 @@ Orden exacto (cada paso puede cortar la cadena):
 
 ## 10. Seguridad y privacidad
 
-- PII redactada antes de persistir y antes de enviar al LLM (`redaction.py`).
+- Los mensajes de usuario se redactan antes de persistir (`redaction.py`); emails, teléfonos, documentos y nombres capturados se ocultan en el registro conversacional. El estado completo de la conversación, incluidos los datos de contacto, se cifra con Fernet antes de escribirlo en `SessionStateRow`.
+- La tabla `do_not_contact` conserva HMACs versionados de email/teléfono, no los valores originales. La clave `AGENT_ENCRYPTION_KEY` es obligatoria para iniciar la API y se inyecta solo al backend.
+- La bandeja y `GET /leads` están protegidos por HTTP Basic Auth, con control en el proxy Next.js y de nuevo en FastAPI. La respuesta no se almacena en caché.
+- Al arrancar, los estados históricos en texto claro se cifran y las claves históricas `DO_NOT_CONTACT` se sustituyen por HMAC. Si la clave no coincide con los datos ya cifrados, el servicio falla al arrancar: no debe regenerarse ni rotarse sin un procedimiento de descifrado y recifrado.
+- El cifrado a nivel de aplicación no sustituye HTTPS, copias protegidas, credenciales robustas, gestión de acceso ni revisión legal y de retención antes de captar datos reales.
 - Basic Auth en la API (`api/auth.py`), fail-closed si no hay credenciales.
-- El frontend usa un proxy server-side (`web/app/api/chat/route.ts`) con protección same-origin; las credenciales nunca llegan al navegador.
+- El frontend usa proxies same-origin para chat y leads; las credenciales del backend no se insertan en el código cliente.
 - Guard de salida sobre cualquier respuesta generada por LLM.
 
 ## 11. Despliegue

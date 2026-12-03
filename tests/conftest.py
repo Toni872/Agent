@@ -1,7 +1,19 @@
 """Shared fixtures."""
 
 import pytest
+from core.encryption import StateCipher
 from core.profile import ApprovedContent, KbPassage, Profile, PromptSet, Theme
+from cryptography.fernet import Fernet
+
+
+@pytest.fixture
+def encryption_key() -> str:
+    return Fernet.generate_key().decode("ascii")
+
+
+@pytest.fixture
+def state_cipher(encryption_key: str) -> StateCipher:
+    return StateCipher(encryption_key)
 
 
 @pytest.fixture

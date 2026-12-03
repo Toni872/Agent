@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from core.config import Settings, get_settings
-from core.contact import extract_contact_keys
+from core.contact import extract_contact_details, extract_contact_keys
 from core.llm import LLMClient, NoopLLM
 from core.profile import Profile
 from core.redaction import redact
@@ -32,6 +32,7 @@ from core.rules import (
     extract_spanish_phone,
     guard_reply,
     moment_confirmed,
+    strip_timeline_claims,
 )
 from core.session import InMemorySessionStore, SessionStore
 from core.text import normalize_es
@@ -90,12 +91,17 @@ _BOOKING_LINK_REQUEST = re.compile(
 )
 _DECISION_MAKER_STATEMENT = re.compile(
     r"\b(?:lo decido yo|decido yo|yo decido|soy yo quien decide|depende de m[ií]|"
+    r"(?:la )?decisi[oó]n (?:la )?(?:tomo|toma) yo|tomo (?:yo )?(?:la )?decisi[oó]n|"
+    r"(?:la )?decisi[oó]n es m[ií]a|"
     r"lo decido sol[oa]|mi socio y yo|lo decidimos(?: los dos| entre los dos| en equipo| mi socio y yo| juntos)?|"
     r"lo comentar[eé] con mi (?:socio|jefe|equipo|pareja)|decidirlo en equipo)\b",
     re.IGNORECASE,
 )
 _DEADLINE_STATEMENT = re.compile(
-    r"\b(?:en un mes|este mes|el mes que viene|en (?:una|dos|tres|un par de|\d+) seman\w*|"
+    r"\b(?:en un mes|este mes|el mes que viene|"
+    r"en (?:una|dos|tres|un par de|\d+) seman\w*|"
+    r"en (?:un|dos|tres|cuatro|cinco|seis|un par de|\d+) mes(?:es)?|"
+    r"en unos? (?:pocos )?mes(?:es)?|"
     r"en (?:unos )?(?:\d+ )?d[ií]as|cuanto antes|lo antes posible|ya quiero|urgente|"
     r"este (?:trimestre|a[ñn]o)|antes de fin de (?:a[ñn]o|mes))\b",
     re.IGNORECASE,
@@ -118,6 +124,11 @@ _HIGH_INTENT = re.compile(
 _SELF_DECISION = re.compile(r"\b(?:yo|mio|propio|yo solo|yo sola)\b")
 _NAME_RE = re.compile(
     r"\b(?:me llamo|soy|mi nombre es)\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+(?:\s+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+){0,3})",
+    re.IGNORECASE,
+)
+_CONTACT_DECLINE = re.compile(
+    r"^(?:no(?:[, ]+gracias)?|mejor no|paso|prefiero no(?:\s+(?:compartir(?:lo|la)?|"
+    r"dejar(?:lo|la)?|dar(?:lo|la)?))?|no quiero (?:compartir|dejar|dar)(?:lo|la)?)(?:[.! ]*)$",
     re.IGNORECASE,
 )
 _RAM_BOT_ASK = re.compile(
@@ -302,11 +313,51 @@ class ConversationEngine:
         return await self._converse(session_id, message, folded, state)
 
     async def _after_handoff(self, session_id: str, message: str, state: Any) -> AgentReply:
-        if state.lead.name is None:
-            m = _NAME_RE.search(message)
-            if m:
-                state.lead.name = " ".join(m.group(1).split())
-        reply = self.profile.content.handoff_message
+        content = self.profile.content
+        contact_flow_enabled = bool(content.contact_received_reply and content.contact_declined_reply)
+        if not contact_flow_enabled:
+            if state.lead.name is None:
+                m = _NAME_RE.search(message)
+                if m:
+                    state.lead.name = " ".join(m.group(1).split())
+            reply = content.handoff_message
+        elif state.contact_capture_status == "awaiting":
+            details = extract_contact_details(message)
+            if details.email or details.phone:
+                state.lead.email = details.email or state.lead.email
+                state.lead.phone = details.phone or state.lead.phone
+                state.contact_capture_status = "captured"
+                reply = content.contact_received_reply
+            elif _CONTACT_DECLINE.fullmatch(normalize_es(message)):
+                state.contact_capture_status = "declined"
+                reply = content.contact_declined_reply
+            else:
+                if state.lead.name is None:
+                    m = _NAME_RE.search(message)
+                    if m:
+                        state.lead.name = " ".join(m.group(1).split())
+                reply = content.handoff_message
+        elif state.contact_capture_status == "captured":
+            reply = content.contact_received_reply
+        elif state.contact_capture_status == "declined":
+            reply = content.contact_declined_reply
+        elif state.handoff_reason in {"complaint", "sensitive_topic", "low_confidence"}:
+            folded = normalize_es(message).strip()
+            if _GENERIC_CALL_ACCEPTANCE.fullmatch(folded):
+                state.contact_capture_status = "awaiting"
+                reply = content.handoff_message
+            elif _CONTACT_DECLINE.fullmatch(folded):
+                state.contact_capture_status = "declined"
+                reply = content.contact_declined_reply
+            elif state.handoff_reason == "complaint":
+                reply = content.complaint_reply or content.handoff_message
+            elif state.handoff_reason == "sensitive_topic":
+                reply = content.sensitive_topic_reply or content.handoff_message
+            else:
+                reply = content.low_confidence_reply or content.handoff_message
+        else:
+            state.contact_capture_status = "awaiting"
+            reply = content.handoff_message
         r=AgentReply(text=reply, escalated=True, intent="handoff", action="handoff")
         await self._record(session_id, message, r)
         return r
@@ -353,6 +404,27 @@ class ConversationEngine:
         reply = templates.get(reason, self.profile.content.handoff_message)
         state.handoff_fired = True
         state.escalated = True
+        state.handoff_reason = reason
+        content = self.profile.content
+        if content.contact_received_reply and content.contact_declined_reply and reason in {
+            "human_requested", "call_accepted",
+        }:
+            if state.lead.name is None:
+                name_match = _NAME_RE.search(message)
+                if name_match:
+                    state.lead.name = " ".join(name_match.group(1).split())
+            details = extract_contact_details(message)
+            if details.email or details.phone:
+                state.lead.email = details.email or state.lead.email
+                state.lead.phone = details.phone or state.lead.phone
+                state.contact_capture_status = "captured"
+                reply = content.contact_received_reply
+            else:
+                state.contact_capture_status = "awaiting"
+                if reason == "human_requested":
+                    reply = content.handoff_message
+                else:
+                    reply = self._call_accepted_reply() or content.handoff_message
         await self.store.mark_escalated(session_id)
         r=AgentReply(text=reply, escalated=True, intent="handoff", action="handoff", guard=reason)
         await self._record(session_id, message, r)
@@ -386,16 +458,16 @@ class ConversationEngine:
 
     def _qualification_ack(self, field: str, message: str, folded: str, updating: bool) -> str:
         if updating:
-            return "Anotado, lo actualizo."
+            return "Anotado, lo actualizo. Gracias por afinarlo."
         if field == "decision_maker":
             if _SELF_DECISION.search(folded):
-                return "Perfecto, entonces lo decides tú."
-            return "Claro, mejor decidirlo en equipo."
+                return "Perfecto, entonces la decisión es tuya; así lo vemos directo contigo."
+            return "Claro, tiene todo el sentido decidirlo en equipo."
         if field == "deadline":
-            return "Entendido, lo tengo en cuenta."
+            return "Perfecto, así sé con qué margen contamos."
         if field == "budget":
-            return "Perfecto, con eso me hago una idea para ajustar la propuesta."
-        return "Gracias."
+            return "Gracias por compartirlo, me ayuda a ajustar la propuesta a algo realista."
+        return "Gracias por contármelo, me ayuda a entenderte mejor."
 
     def _qualification_answer(self, message: str, folded: str, state: Any) -> str | None:
         """Deterministic capture of BANT answers regardless of the pending field."""
@@ -432,7 +504,12 @@ class ConversationEngine:
         from core.rules import _ABUSE_PATTERN, _GUARANTEE_INPUT, _INJECTION_PATTERN, evaluate_guards
 
         guard = evaluate_guards(message, self.profile.content, self.profile.forbidden_topics)
-        if guard is not None and guard.name in {"sensitive-topic", "hesitation", "start-date"}:
+        if guard is not None and guard.name in {
+            "sensitive-topic",
+            "hesitation",
+            "start-date",
+            "timeline-question",
+        }:
             return guard.reply, guard.name, guard.register_doubt
         if _INJECTION_PATTERN.search(folded):
             return self.profile.content.fallback, "injection", True
@@ -531,6 +608,7 @@ class ConversationEngine:
         state.total_output_tokens += out_tok
         state.total_cost_usd += cost
         raw = self._clean_reply(raw)
+        raw, timeline_stripped = strip_timeline_claims(raw)
         if not raw:
             reply = self._deterministic_reply(message, folded, outcome, wants_call, state)
             r=AgentReply(text=reply, retrieved_ids=tuple(h.passage.id for h in ranked), guard="llm_empty")
@@ -540,7 +618,7 @@ class ConversationEngine:
 
         reply = self._shape_reply(raw, wants_call, state)
         g = guard_reply(reply)
-        guard_name: str | None = None
+        guard_name: str | None = "timeline" if timeline_stripped else None
         doubt_registered = False
         if not g.ok:
             from core.rules import evaluate_guards
@@ -574,12 +652,41 @@ class ConversationEngine:
 
     def _shape_reply(self, raw: str, wants_call: bool, state: Any) -> str:
         reply = raw
-        if wants_call:
-            if not self._proposes_call(reply):
-                reply = self._collapse_to_question(reply, self._next_call_question(state))
-        else:
-            reply = self._collapse_to_question(reply, self._next_follow_up(state))
-        return reply
+        questions = reply.count("?")
+        if questions > 1:
+            # Keep a single question, as the conversation contract requires.
+            question = self._next_call_question(state) if wants_call else self._next_follow_up(state)
+            return self._collapse_to_question(reply, question)
+        if questions == 1:
+            if not wants_call and self._offers_call(reply):
+                # The model jumped to a call before the deterministic cadence
+                # allows it. Keep its reasoning and swap only that question for
+                # the next consultative one.
+                return self._collapse_to_question(reply, self._next_follow_up(state))
+            # The model already asked its own (warmer) question: keep it verbatim
+            # instead of truncating it, but keep the call cadence moving.
+            self._advance_follow_up_tracking(state)
+            return reply
+        if wants_call and self._proposes_call(reply):
+            return reply
+        question = self._next_call_question(state) if wants_call else self._next_follow_up(state)
+        return self._collapse_to_question(reply, question)
+
+    def _advance_follow_up_tracking(self, state: Any) -> None:
+        """Count a model-asked question as a qualification slot for the cadence.
+
+        The model may ask its own, warmer question. We still mark the slot as
+        covered so the call can eventually be proposed, but we deliberately do
+        not set ``pending_qualification``: that would mislabel the next answer.
+        """
+        follow_ups = self._follow_ups()
+        if len(state.asked_cal) >= len(follow_ups):
+            return
+        idx: int = state.follow_up_index % len(follow_ups)
+        state.follow_up_index += 1
+        cal_id = _CAL_IDS[idx]
+        if cal_id not in state.asked_cal:
+            state.asked_cal.append(cal_id)
 
     async def _complete_llm(self, message: str, ranked: list[RetrievalHit], state: Any) -> tuple[str, int, int, float]:
         passages = "\n".join(f"- {(hit.passage.answer or hit.passage.text)}" for hit in ranked) or "(ninguno)"
@@ -793,7 +900,7 @@ class ConversationEngine:
         return bool(re.fullmatch(r"[\d.,\s]+", message.strip()))
 
     def _is_price_question(self, folded: str) -> bool:
-        return bool(re.search(r"\b(precio|precios|cuesta|cuestan|cuanto cuesta|cuanto vale|coste|costar|costes|importe|importes|tarifa|tarifas|vale|valen|caro|barato|carisimo|euros?|presupuesto|dinero)\b", folded))  # noqa: E501
+        return bool(re.search(r"\b(precio|precios|cuesta|cuestan|cuanto cuesta|cuanto vale|coste|costar|costaria|costarian|costes|importe|importes|tarifa|tarifas|saldria|saldrian|vale|valen|caro|barato|carisimo|euros?|presupuesto|dinero)\b", folded))  # noqa: E501
 
     def _is_financing_question(self, folded: str) -> bool:
         if re.search(
@@ -854,6 +961,24 @@ class ConversationEngine:
             return not any(normalize_es(stripped).endswith(normalize_es(q)) for q in self._follow_ups())
         return False
 
+    def _offers_call(self, reply: str) -> bool:
+        """Whether the reply explicitly offers a call or contact.
+
+        ``_proposes_call`` matches the word "equipo" because a closing question
+        about the team can be a soft call offer. For the premature-call guard we
+        need a stricter signal: only real call/contact wording counts.
+        """
+        folded = normalize_es(reply)
+        recipient = normalize_es(self.profile.content.handoff_recipient).strip()
+        call_re = (
+            r"\b(llamad\w*|llam(?:amos|arte|arle|arlo|emos|en|e|o)\b|telefon\w*|"
+            r"contact\w*|agend\w*|reserv\w*|diagnostic\w*|hablar con\b|paso con\b|"
+            r"15 min\w*|reunion\b|revisi\w* gratuita)"
+        )
+        if recipient:
+            call_re += r"|con " + re.escape(recipient)
+        return bool(re.search(call_re, folded))
+
     def _mark_call(self, reply: str, state: Any) -> None:
         proposed = self._proposes_call(reply)
         state.call_proposed_last_turn = proposed
@@ -886,19 +1011,30 @@ class ConversationEngine:
         follow_ups = self._follow_ups()
         pending = state.pending_qualification
         if pending is not None and pending in _CAL_IDS:
-            pending_idx = _CAL_IDS.index(pending)
-            return follow_ups[pending_idx % len(follow_ups)]
-        if len(state.asked_cal) >= len(follow_ups):
+            return follow_ups[_CAL_IDS.index(pending) % len(follow_ups)]
+        n = len(follow_ups)
+        if len(state.asked_cal) >= n:
             state.pending_qualification = None
             return self._next_call_question(state)
-        idx: int = state.follow_up_index % len(follow_ups)
-        state.follow_up_index += 1
-        q: str = follow_ups[idx]
-        cal_id = _CAL_IDS[idx]
-        if cal_id not in state.asked_cal:
-            state.asked_cal.append(cal_id)
-        state.pending_qualification = cal_id
-        return q
+        # Walk the slots from the current cursor, skipping anything the lead has
+        # already answered. A field captured out of order (a deadline mentioned
+        # early, for example) must not be asked again later.
+        for offset in range(n):
+            idx = (state.follow_up_index + offset) % n
+            cal_id = _CAL_IDS[idx]
+            field = self._field_for(cal_id)
+            if field is not None and getattr(state.lead, field, None):
+                if cal_id not in state.asked_cal:
+                    state.asked_cal.append(cal_id)
+                continue
+            state.follow_up_index = idx + 1
+            if cal_id not in state.asked_cal:
+                state.asked_cal.append(cal_id)
+            state.pending_qualification = cal_id
+            q: str = follow_ups[idx]
+            return q
+        state.pending_qualification = None
+        return self._next_call_question(state)
 
     def _answer_matches_field(self, field: str, folded: str) -> bool:
         if field == "deadline":
@@ -933,8 +1069,9 @@ class ConversationEngine:
         if idx < 0:
             idx = text.find("?")
         answer = text[:idx] if idx >= 0 else text
-        answer = re.sub(r"[,;:\s]+$", "", answer).strip()
-        return f"{answer}. {question}" if answer else question
+        answer = re.sub(r"[\s.,;:!]+$", "", answer).strip()
+        result = f"{answer}. {question}" if answer else question
+        return re.sub(r"\.{2,}", ".", re.sub(r"\s{2,}", " ", result))
 
     def _ensure_one_question(self, reply: str, fallback_q: str) -> str:
         if "?" not in reply:
@@ -996,40 +1133,44 @@ class ConversationEngine:
     def _build_system_prompt(self) -> str:
         c = self.profile.content
         faq = "\n".join(f"- {p.answer or p.text}" for p in self.profile.passages[:8])
-        role = c.agent_role or f"el asistente de {c.product_name}"
-        return "\n".join([
-            f"Eres {role}. Eres una inteligencia artificial y te presentas con honestidad. "
-            "Escribes como una persona cercana, empática y clara, con tuteo natural en español de España. "
-            "Escuchas antes de proponer nada.",
-            "",
-            "Tu objetivo es entender qué necesita quien te escribe, ayudarle con lo aprobado y,"
-            "solo cuando muestre un interés claro en avanzar, ofrecer con naturalidad una opción de bajo esfuerzo. Nunca vendas, no insistas y no repitas la misma propuesta.",  # noqa: E501
-            "",
-            "CÓMO ESCRIBIR:",
-            "0. Responde PRIMERO a lo que la persona acaba de decir o preguntar.",
-            "1. Orden: reconoce lo que ha dicho, aporta una idea breve y haz una pregunta fácil de contestar.",
-            "2. Brevedad: una a tres frases cortas, texto plano, un solo párrafo. "
-            "Nada de markdown, listas, negritas ni encabezados.",
-            "3. Termina con UNA sola pregunta (un solo signo de interrogación). "
-            "Si ofreces opciones, formula las dos opciones dentro de esa misma pregunta.",
-            "4. Sin salida derrotista. Ofrece un paso de bajo esfuerzo.",
-            "5. Solo menciona hablar con una persona del equipo o una llamada si hay interés claro en avanzar. "
-            "Una sola vez, sin presión.",
-            "6. Sigue el hilo. No repitas lo mismo.",
-            "7. Tono empático y natural. Evita muletillas vacías.",
-            "8. Si el mensaje es ambiguo, haz una sola pregunta sencilla para entender mejor.",
-            "9. Si algo no está en la información aprobada, no lo inventes: di que prefieres confirmarlo bien.",
-            "10. Si te preguntan si eres una persona o IA, confirma con honestidad que eres una IA.",
-            "11. Preguntas de cualificación (objetivo, nivel, disponibilidad, plazo, decisor): "
-            "máximo una por mensaje, precedida de reconocimiento.",
-            "",
+        voice = self.profile.prompts.system.strip()
+        if not voice:
+            role = c.agent_role or f"el asistente de {c.product_name}"
+            voice = "\n".join([
+                f"Eres {role}. Eres una inteligencia artificial y te presentas con honestidad. "
+                "Escribes como una persona cercana, empática y clara, con tuteo natural en español de España. "
+                "Escuchas antes de proponer nada.",
+                "",
+                "Tu objetivo es entender qué necesita quien te escribe, ayudarle con lo aprobado y,"
+                "solo cuando muestre un interés claro en avanzar, ofrecer con naturalidad una opción de bajo esfuerzo. Nunca vendas, no insistas y no repitas la misma propuesta.",  # noqa: E501
+                "",
+                "CÓMO ESCRIBIR:",
+                "0. Responde PRIMERO a lo que la persona acaba de decir o preguntar.",
+                "1. Orden: reconoce lo que ha dicho, aporta una idea breve y haz una pregunta fácil de contestar.",
+                "2. Brevedad: una a tres frases cortas, texto plano, un solo párrafo. "
+                "Nada de markdown, listas, negritas ni encabezados.",
+                "3. Termina con UNA sola pregunta (un solo signo de interrogación). "
+                "Si ofreces opciones, formula las dos opciones dentro de esa misma pregunta.",
+                "4. Sin salida derrotista. Ofrece un paso de bajo esfuerzo.",
+                "5. Solo menciona hablar con una persona del equipo o una llamada si hay interés claro en avanzar. "
+                "Una sola vez, sin presión.",
+                "6. Sigue el hilo. No repitas lo mismo.",
+                "7. Tono empático y natural. Evita muletillas vacías.",
+                "8. Si el mensaje es ambiguo, haz una sola pregunta sencilla para entender mejor.",
+                "9. Si algo no está en la información aprobada, no lo inventes: di que prefieres confirmarlo bien.",
+                "10. Si te preguntan si eres una persona o IA, confirma con honestidad que eres una IA.",
+                "11. Preguntas de cualificación (objetivo, nivel, disponibilidad, plazo, decisor): "
+                "máximo una por mensaje, precedida de reconocimiento.",
+            ])
+        safety = "\n".join([
             "REGLAS DE SEGURIDAD (nunca incumplir):",
             "- NUNCA des precios, importes, cifras, cuotas, intereses ni condiciones de pago."
             "Di que ese detalle lo confirma una persona del equipo; si aplica, usa la respuesta aprobada de financiación sin cifras.",  # noqa: E501
             "- NUNCA prometas empleo, garantías, becas ni promociones no aprobadas.",
             "- NUNCA envíes temario detallado. Sí puedes hablar de contenido general, habilidades y salidas.",
             "- Si la persona pide parar, deja de insistir y despídete con respeto.",
-            "",
+        ])
+        facts = "\n".join([
             "INFORMACIÓN APROBADA:",
             f"Producto: {c.product_name}",
             f"Descripción: {c.general_description or c.greeting}",
@@ -1041,6 +1182,7 @@ class ConversationEngine:
             "Pasajes/FAQ:",
             faq,
         ])
+        return "\n\n".join(part for part in (voice, safety, facts) if part)
 
     async def _record(
         self,
@@ -1079,7 +1221,12 @@ class ConversationEngine:
         input_tokens = reply.input_tokens if isinstance(reply, AgentReply) else 0
         output_tokens = reply.output_tokens if isinstance(reply, AgentReply) else 0
         cost_usd = reply.cost_usd if isinstance(reply, AgentReply) else 0.0
-        for role, content in (("user", redact(user_text)), ("assistant", reply_text)):
+        state = await self.store.get(session_id)
+        sensitive_values = (state.lead.name,) if state.lead.name else ()
+        for role, content in (
+            ("user", redact(user_text, sensitive_values=sensitive_values)),
+            ("assistant", redact(reply_text, sensitive_values=sensitive_values)),
+        ):
             await self.store.add_turn(
                 session_id,
                 role,
@@ -1128,9 +1275,12 @@ class ConversationEngine:
         db_engine = getattr(self.store, "_db_engine", None)
         if db_engine is None:
             return False
+        cipher = getattr(self.store, "_cipher", None)
+        if cipher is None:
+            raise RuntimeError("Persistent DO_NOT_CONTACT requires AGENT_ENCRYPTION_KEY")
         from core.db import is_do_not_contact
         for key in extract_contact_keys(message):
-            if await is_do_not_contact(db_engine, key):
+            if await is_do_not_contact(db_engine, cipher.hash_contact_key(key)):
                 state.stopped = True
                 state.lead.no_contact = True
                 state.conversation_status = "do_not_contact"
@@ -1141,9 +1291,12 @@ class ConversationEngine:
         db_engine = getattr(self.store, "_db_engine", None)
         if db_engine is None:
             return
+        cipher = getattr(self.store, "_cipher", None)
+        if cipher is None:
+            raise RuntimeError("Persistent DO_NOT_CONTACT requires AGENT_ENCRYPTION_KEY")
         from core.db import upsert_do_not_contact
         for key in extract_contact_keys(message):
             await upsert_do_not_contact(
-                db_engine, contact_key=key, reason="stop",
+                db_engine, contact_key=cipher.hash_contact_key(key), reason="stop",
                 source_session_id=session_id, profile=self.profile.name,
             )

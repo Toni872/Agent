@@ -7,13 +7,13 @@ fuente: propia
 vigencia: 2026-11-30
 review_by: 2027-05-30
 contexto: "Descripción general de Script9."
-keywords: [script9, agente comercial, pymes, b2b, whatsapp]
+keywords: [script9, agente comercial, pymes, b2b, web, cualificacion]
 terms: [que es script9, que hace script9, agente comercial 360]
 example_queries: ["¿Qué es Script9?", "¿Qué hacéis?"]
 approved: true
 status: approved
-version: 1
+version: 2
 approved_by: antonio
-approved_at: 2026-11-30
+approved_at: 2026-12-02
 ---
-Script9 es el agente comercial 360 para pymes B2B: capta cada lead por web, lo cualifica con tu cliente ideal y agenda la reunión directamente en tu CRM, en tu tono y sin que cambies de herramientas. WhatsApp, próximamente.
+Script9 ayuda a pymes B2B a responder consultas y cualificar oportunidades que llegan por su web. En esta versión, las solicitudes de seguimiento humano quedan en una bandeja para que el equipo las revise. No hay conexión automática con CRM ni canal WhatsApp activo.

@@ -16,9 +16,9 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Agent Core",
+  title: "Script9 Agent",
   description:
-    "Asistente conversacional controlado por perfil, con respuestas aprobadas y derivación humana.",
+    "Asistente de Script9 para explorar soluciones de automatización y mejorar procesos de negocio.",
 };
 
 export default function RootLayout({

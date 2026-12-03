@@ -12,8 +12,8 @@ terms: [que servicios ofreceis, que ofreceis, catalogo]
 example_queries: ["¿Qué servicios ofrecéis?", "¿Qué ofrece Script9?"]
 approved: true
 status: approved
-version: 1
+version: 2
 approved_by: antonio
-approved_at: 2026-11-30
+approved_at: 2026-12-02
 ---
-En Script9 ponemos un agente comercial 360 en tu web: capta cada lead, lo cualifica con tu cliente ideal y agenda la reunión en tu CRM. WhatsApp próximamente. Debajo hay un motor de datos (scripts en Python para scraping, limpieza y documentos) y una integración nativa con tu CRM.
+La versión actual responde consultas por web con información aprobada, ayuda a cualificar oportunidades y deja las solicitudes de seguimiento humano en una bandeja. No conecta con CRM ni agenda reuniones automáticamente. Las integraciones se definen para cada proyecto.

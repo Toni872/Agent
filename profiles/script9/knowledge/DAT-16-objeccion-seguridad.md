@@ -12,8 +12,8 @@ terms: [seguridad datos, como garantizais seguridad, gdpr, cifrado]
 example_queries: ["¿Cómo garantizáis la seguridad de los datos?", "¿Cumplís el GDPR?"]
 approved: true
 status: approved
-version: 1
+version: 2
 approved_by: antonio
-approved_at: 2026-11-30
+approved_at: 2026-12-02
 ---
-Tus datos van cifrados en tránsito y en reposo, con validación y saneado en servidor, autenticación por tokens y cumplimiento GDPR. No usamos tus datos para entrenar modelos públicos: son tuyos y corren en tu infraestructura.
+En esta versión, el estado persistido de las conversaciones se cifra a nivel de aplicación y los mensajes redactan emails, teléfonos y documentos detectados. Antes de usar datos reales o desplegar públicamente hay que configurar una clave segura, HTTPS, controles de acceso y una política de conservación y borrado. No afirmamos cumplimiento legal automático: se revisa según el despliegue y el caso de uso.

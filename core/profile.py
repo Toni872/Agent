@@ -88,6 +88,9 @@ class ApprovedContent:
     complaint_reply: str = ""
     sensitive_topic_reply: str = ""
     low_confidence_reply: str = ""
+    # Approved non-committal answer to delivery-timeline questions. Empty falls
+    # back to ``fallback`` so other profiles keep their previous behaviour.
+    timeline_reply: str = ""
     initial_message: str = ""
     abuse_reply: str = ""
     # Booking link (Calendly/Cal.com/Google Calendar) offered when a lead accepts a call.
@@ -99,6 +102,8 @@ class ApprovedContent:
     # Empty string means "log the answer only". Empty tuple falls back to the
     # core course-centric mapping for backward compatibility.
     follow_up_fields: tuple[str, ...] = ()
+    contact_received_reply: str = ""
+    contact_declined_reply: str = ""
 
 
 @dataclass(frozen=True)

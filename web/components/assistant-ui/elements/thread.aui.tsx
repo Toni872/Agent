@@ -23,8 +23,8 @@ import {
 } from "@assistant-ui/react";
 import {
   ArrowDownIcon,
+  ArrowUpRightIcon,
   ArrowUpIcon,
-  BotIcon,
   CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -35,6 +35,7 @@ import {
   MoreHorizontalIcon,
   PencilIcon,
   RefreshCwIcon,
+  SparklesIcon,
   ShieldCheckIcon,
   SquareIcon,
 } from "lucide-react";
@@ -51,7 +52,7 @@ export const Thread: FC = () => {
     <ThreadPrimitive.Root
       className="aui-root aui-thread-root @container flex h-full flex-col bg-transparent"
       style={{
-        ["--thread-max-width" as string]: "44rem",
+        ["--thread-max-width" as string]: "48rem",
         ["--composer-bg" as string]:
           "color-mix(in oklab, var(--color-muted) 30%, transparent)",
         ["--composer-radius" as string]: "1rem",
@@ -61,11 +62,11 @@ export const Thread: FC = () => {
       <ThreadPrimitive.Viewport
         turnAnchor="top"
         data-slot="aui_thread-viewport"
-        className="relative flex flex-1 [scrollbar-width:none] flex-col overflow-x-auto overflow-y-auto scroll-smooth [&::-webkit-scrollbar]:hidden"
+        className="relative flex flex-1 [scrollbar-width:none] flex-col overflow-x-hidden overflow-y-auto scroll-smooth [&::-webkit-scrollbar]:hidden"
       >
         <div
           className={cn(
-            "mx-auto flex w-full max-w-(--thread-max-width) flex-1 flex-col px-4 pt-4",
+            "mx-auto flex w-full max-w-(--thread-max-width) flex-1 flex-col px-4 pt-6 sm:px-6 sm:pt-8",
             isEmpty && "justify-center",
           )}
         >
@@ -84,16 +85,13 @@ export const Thread: FC = () => {
 
           <ThreadPrimitive.ViewportFooter
             className={cn(
-              "aui-thread-viewport-footer flex flex-col gap-4 overflow-visible pb-4 md:pb-6",
+              "aui-thread-viewport-footer sticky bottom-0 z-10 mt-auto flex flex-col gap-3 overflow-visible bg-gradient-to-t from-[#05080b] via-[#05080b]/95 to-transparent pt-4 pb-4 md:pb-6",
               !isEmpty &&
-                "sticky bottom-0 mt-auto rounded-t-(--composer-radius) bg-zinc-950/80 backdrop-blur-sm",
+                "rounded-t-(--composer-radius) bg-zinc-950/85 backdrop-blur-sm",
             )}
           >
             <ThreadScrollToBottom />
             <Composer />
-            <AuiIf condition={(s) => isNewChatView(s) && s.composer.isEmpty}>
-              <ThreadSuggestions />
-            </AuiIf>
           </ThreadPrimitive.ViewportFooter>
         </div>
       </ThreadPrimitive.Viewport>
@@ -127,25 +125,32 @@ const ThreadScrollToBottom: FC = () => {
 const ThreadWelcome: FC = () => {
   return (
     <div className="aui-thread-welcome-root mb-8 flex flex-col items-center px-2 text-center">
-      <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
-        <BotIcon className="size-7" aria-hidden="true" />
+      <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-400/15 bg-emerald-400/[0.06] px-3 py-1.5 text-[11px] font-medium tracking-[0.16em] text-emerald-200/90 uppercase">
+        <SparklesIcon className="size-3.5" aria-hidden="true" />
+        Script9 · Automatización B2B
       </div>
-      <p className="aui-thread-welcome-message-inner fade-in slide-in-from-bottom-1 animate-in fill-mode-both text-2xl font-semibold tracking-tight text-zinc-100 duration-200">
-        Hola, soy el asistente de Agent Core
+      <h1 className="aui-thread-welcome-message-inner fade-in slide-in-from-bottom-1 animate-in fill-mode-both max-w-2xl text-3xl font-semibold tracking-tight text-white duration-300 sm:text-5xl sm:leading-[1.12]">
+        ¿Qué te gustaría mejorar hoy?
+      </h1>
+      <p className="mt-4 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
+        Cuéntame qué proceso quieres simplificar y exploramos juntos un buen
+        siguiente paso.
       </p>
-      <p className="mt-2 max-w-md text-sm leading-relaxed text-zinc-400">
-        Soy una IA y estoy aquí para ayudarte con cercanía y claridad. 😊
-        Cuéntame qué necesitas y vemos juntos el siguiente paso.
-      </p>
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-zinc-400">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1">
+      <div className="mt-8 w-full max-w-2xl text-left">
+        <p className="mb-3 px-1 text-xs font-medium tracking-[0.14em] text-zinc-500 uppercase">
+          Empieza por aquí
+        </p>
+        <ThreadSuggestions />
+      </div>
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs text-zinc-400">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5">
           <ShieldCheckIcon
             className="size-3.5 text-emerald-400"
             aria-hidden="true"
           />
-          Respuestas aprobadas
+          Respuestas controladas
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5">
           <MessageCircleIcon
             className="size-3.5 text-emerald-400"
             aria-hidden="true"
@@ -159,7 +164,7 @@ const ThreadWelcome: FC = () => {
 
 const ThreadSuggestions: FC = () => {
   return (
-    <div className="aui-thread-welcome-suggestions flex w-full flex-col">
+    <div className="aui-thread-welcome-suggestions grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
       <ThreadPrimitive.Suggestions>
         {() => <ThreadSuggestionItem />}
       </ThreadPrimitive.Suggestions>
@@ -173,17 +178,21 @@ const ThreadSuggestionItem: FC = () => {
       <SuggestionPrimitive.Trigger send asChild>
         <button
           type="button"
-          className="aui-thread-welcome-suggestion group hover:bg-foreground/[0.03] focus-visible:ring-ring/50 flex w-full items-baseline gap-2.5 rounded-md px-2 py-2 text-start text-sm transition-colors outline-none focus-visible:ring-1 motion-reduce:transition-none"
+          className="aui-thread-welcome-suggestion group flex min-h-20 w-full items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4 text-start text-sm shadow-[0_8px_28px_rgba(0,0,0,0.12)] transition-[transform,border-color,background-color,box-shadow] duration-200 outline-none hover:-translate-y-0.5 hover:border-emerald-300/30 hover:bg-emerald-300/[0.045] hover:shadow-[0_12px_34px_rgba(16,185,129,0.08)] focus-visible:ring-2 focus-visible:ring-emerald-300/60 motion-reduce:transform-none motion-reduce:transition-none"
         >
-          <span
-            aria-hidden
-            className="text-muted-foreground/60 group-hover:text-foreground font-mono text-xs transition-colors motion-reduce:transition-none"
-          >
-            {">"}
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-emerald-300/10 bg-emerald-300/[0.06] text-emerald-200 transition-colors group-hover:border-emerald-300/20 group-hover:bg-emerald-300/10 motion-reduce:transition-none">
+            <SparklesIcon className="size-4" aria-hidden="true" />
           </span>
-          <span className="min-w-0 flex-1 truncate">
-            <SuggestionPrimitive.Title className="aui-thread-welcome-suggestion-text-1 text-foreground" />{" "}
-            <SuggestionPrimitive.Description className="aui-thread-welcome-suggestion-text-2 text-muted-foreground empty:hidden" />
+          <span className="min-w-0 flex-1">
+            <span className="aui-thread-welcome-suggestion-text-1 block font-medium text-zinc-100">
+              <SuggestionPrimitive.Title />
+            </span>
+            <span className="aui-thread-welcome-suggestion-text-2 mt-1 block text-xs text-zinc-400">
+              <SuggestionPrimitive.Description />
+            </span>
+          </span>
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full text-zinc-500 transition-colors group-hover:bg-emerald-300/10 group-hover:text-emerald-200 motion-reduce:transition-none">
+            <ArrowUpRightIcon className="size-4" aria-hidden="true" />
           </span>
         </button>
       </SuggestionPrimitive.Trigger>
@@ -197,15 +206,15 @@ const Composer: FC = () => {
       <ComposerPrimitive.AttachmentDropzone asChild>
         <div
           data-slot="aui_composer-shell"
-          className="border-foreground/10 focus-within:border-foreground/25 data-[dragging=true]:border-ring flex w-full cursor-text flex-col gap-2 rounded-(--composer-radius) border bg-(--composer-bg) p-(--composer-padding) transition-[border-color] data-[dragging=true]:border-dashed data-[dragging=true]:bg-[color-mix(in_oklab,var(--color-accent)_50%,var(--color-background))]"
+          className="flex w-full cursor-text flex-col gap-2 rounded-[1.4rem] border border-white/10 bg-[#111821]/85 p-2.5 shadow-[0_14px_44px_rgba(0,0,0,0.24)] transition-[border-color,box-shadow] focus-within:border-emerald-300/30 focus-within:shadow-[0_14px_44px_rgba(0,0,0,0.24),0_0_0_3px_rgba(16,185,129,0.06)] data-[dragging=true]:border-dashed data-[dragging=true]:border-emerald-300/50 data-[dragging=true]:bg-emerald-300/[0.04] motion-reduce:transition-none"
         >
           <ComposerAttachments />
           <ComposerPrimitive.Input
-            placeholder="Escribe un mensaje..."
-            className="aui-composer-input placeholder:text-muted-foreground/60 max-h-48 min-h-10 w-full resize-none bg-transparent px-2.5 py-1 text-base leading-6 outline-none"
+            placeholder="Escribe aquí tu pregunta..."
+            className="aui-composer-input max-h-48 min-h-11 w-full resize-none bg-transparent px-3 py-2 text-base leading-6 text-zinc-100 outline-none placeholder:text-zinc-500"
             rows={1}
             autoFocus
-            aria-label="Message input"
+            aria-label="Escribe tu mensaje"
           />
           <ComposerAction />
         </div>
@@ -272,8 +281,8 @@ const ComposerAction: FC = () => {
               type="button"
               variant="default"
               size="icon"
-              className="aui-composer-send size-7 rounded-full"
-              aria-label="Send message"
+              className="aui-composer-send size-9 rounded-xl bg-emerald-300 text-slate-950 shadow-[0_4px_14px_rgba(16,185,129,0.2)] transition-[transform,background-color] hover:scale-[1.04] hover:bg-emerald-200 disabled:opacity-40 motion-reduce:transform-none motion-reduce:transition-none"
+              aria-label="Enviar mensaje"
             >
               <ArrowUpIcon className="aui-composer-send-icon size-4" />
             </TooltipIconButton>

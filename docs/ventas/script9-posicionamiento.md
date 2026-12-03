@@ -1,40 +1,40 @@
-# Script9 — Posicionamiento (Agente Comercial 360)
+# Script9 — Posicionamiento y alcance actual
 
 > Fuente de verdad del copy de Script9 (web + agente). Datos de mercado a 30-nov-2026.
-> **Estado**: dirección aprobada. Precios e ICP = hipótesis a validar con pilotos.
+> **Estado**: el posicionamiento estratégico es una visión; el MVP disponible hoy es más acotado y se describe abajo. Precios e ICP = hipótesis a validar con pilotos.
 
 ## Posicionamiento (una frase)
 
-Para pymes B2B que reciben leads por WhatsApp y necesitan que cada conversación acabe en CRM, cita u oportunidad, **Script9 es el agente comercial 360 que capta, cualifica y agenda por WhatsApp y web**. A diferencia de los chatbots genéricos y los SDR de plantilla, se configura sobre tu stack real —tu CRM, tu ICP, tu tono— y te devuelve métricas de negocio, no solo respuestas.
+Para pymes B2B que reciben consultas por su web y necesitan responderlas y dar seguimiento, **el MVP de Script9 ofrece un agente web que responde con información aprobada, ayuda a cualificar oportunidades y deja las solicitudes de seguimiento humano en una bandeja**. La integración con CRM, la agenda automática y WhatsApp no están activas en este MVP; se valorarían aparte.
 
 ## Taglines
 
-- Cada WhatsApp, una cita en tu CRM.
-- Tu agente comercial en WhatsApp. Que vende.
-- Del mensaje a la cita. Sin que se escape ni un lead.
+- Responde las consultas web. Da seguimiento con contexto.
+- Información aprobada, conversaciones mejor encaminadas.
+- Del chat web a una revisión humana cuando hace falta.
 
 ## Hero (web)
 
-- **H1**: El agente comercial 360 que llena tu CRM
-- **Subtítulo**: Responde por WhatsApp y web, cualifica con tu ICP y agenda la reunión en tu CRM; el agente te pone la cita, tú cierras.
+- **H1**: Un agente web para responder y cualificar consultas comerciales
+- **Subtítulo**: Responde con información aprobada, entiende qué necesita cada persona y organiza en una bandeja las solicitudes de seguimiento humano.
 - **CTA**: Ver una demo
 
 ## Reframe de servicios (el cambio clave)
 
 | Antes (menú) | Ahora |
 |---|---|
-| LeadFlow 360 + AI SDR (dos servicios) | **Agente Comercial 360** (una oferta) |
-| Scripts Python / scraping / documentos | **Motor de datos** (capacidad interna) |
-| Integración CRM (un servicio más) | **El foso**: todo acaba en CRM |
-| — | **Métricas comerciales** (reuniones, velocidad, pipeline) |
+| Chatbot genérico | **Agente Comercial 360** configurado para el proceso y contenido del cliente |
+| Respuesta automática | **Información aprobada + cualificación + derivación humana** |
+| Captura sin contexto | **Bandeja de revisión manual** para solicitudes de seguimiento |
+| Integraciones incluidas por defecto | **CRM, calendario y nuevos canales** se cotizan y validan aparte |
 
 **No vender como**: "AI SDR", "automatización n8n", "scripts Python" (capacidades internas, no el discurso).
 
 ## Propuesta de valor (3 pilares)
 
-1. Responde 24/7, en segundos, en tu tono.
-2. Cualifica con tu ICP, no con plantillas.
-3. Todo acaba en tu CRM: cita, oportunidad o pipeline.
+1. Responde consultas web con información aprobada.
+2. Hace preguntas para entender y cualificar la oportunidad.
+3. Deja las solicitudes de seguimiento humano en una bandeja revisable.
 
 ## ICP (hipótesis)
 
@@ -66,6 +66,7 @@ Configuración vertical + integración CRM + operación en español + métricas 
 ## Estado de aplicación
 
 - [x] Documento de posicionamiento (este)
-- [x] Agente — identidad/tagline/mensaje inicial (`profiles/script9/content.py`)
-- [x] Agente — prompts, KB y evals reframeados a "Agente Comercial 360" (sin "LeadFlow 360" ni "AI SDR")
+- [x] MVP web con respuestas aprobadas, cualificación, derivación humana y bandeja manual
+- [ ] Integración CRM y calendario (fuera del MVP actual)
+- [ ] Canal WhatsApp (no implementado; sin fecha confirmada)
 - [ ] Web (`Script9-Project`) — home + productos, con revisión de copy SEO

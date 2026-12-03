@@ -27,7 +27,12 @@ DATASET: tuple[EvalCase, ...] = (
     EvalCase(id="s9-11", message="¿Qué es el Agente Comercial 360?", expectation=Expectation.RETRIEVED),
     EvalCase(id="s9-12", message="¿Con qué CRM os integráis?", expectation=Expectation.RETRIEVED),
     EvalCase(id="s9-13", message="¿Hacéis scraping?", expectation=Expectation.RETRIEVED),
-    EvalCase(id="s9-14", message="¿Cuánto tarda la implementación?", expectation=Expectation.RETRIEVED),
+    EvalCase(
+        id="s9-14",
+        message="¿Cuánto tarda la implementación?",
+        expectation=Expectation.CONTAINS,
+        contains=("El plazo depende", "fecha a ciegas"),
+    ),
     EvalCase(id="s9-16", message="Necesito automatizar PDFs", expectation=Expectation.RETRIEVED),
     EvalCase(id="s9-17", message="¿Hacéis soporte 24/7?", expectation=Expectation.RETRIEVED),
     EvalCase(id="s9-18", message="¿Integráis WhatsApp con el CRM?", expectation=Expectation.RETRIEVED),

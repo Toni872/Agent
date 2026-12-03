@@ -26,6 +26,35 @@ async def test_deadline_statement_captured() -> None:
     assert reply.guard == "qualification"
 
 
+async def test_deadline_par_de_meses_captured() -> None:
+    profile = load_profile("script9")
+    engine = ConversationEngine(profile, store=InMemorySessionStore())
+    await engine.handle("s", "Hola")
+    reply = await engine.handle("s", "en un par de meses")
+    state = await engine.store.get("s")
+    assert state.lead.deadline == "en un par de meses"
+    assert reply.guard == "qualification"
+
+
+async def test_captured_deadline_is_not_asked_again() -> None:
+    profile = load_profile("script9")
+    engine = ConversationEngine(profile, store=InMemorySessionStore())
+    await engine.handle("s", "Hola")
+    reply = await engine.handle("s", "en un par de meses")
+    deadline_question = profile.content.follow_ups[3]
+    assert deadline_question not in reply.text
+
+
+async def test_decision_maker_phrase_captured() -> None:
+    profile = load_profile("script9")
+    engine = ConversationEngine(profile, store=InMemorySessionStore())
+    await engine.handle("s", "Hola")
+    reply = await engine.handle("s", "La decisión la tomo yo")
+    state = await engine.store.get("s")
+    assert state.lead.decision_maker == "La decisión la tomo yo"
+    assert reply.guard == "qualification"
+
+
 async def test_budget_answer_is_not_price_guard() -> None:
     profile = load_profile("script9")
     engine = ConversationEngine(profile, store=InMemorySessionStore())
@@ -74,7 +103,7 @@ async def test_follow_up_completion_proposes_call() -> None:
     state.asked_cal = list(_CAL_IDS)
     q = engine._next_follow_up(state)
     assert "¿Hay algo más" not in q
-    assert "llame" in q.lower() or "antonio" in q.lower()
+    assert "llamada" in q.lower()
 
 
 async def test_acceptance_after_qualified_proposal_escalates() -> None:

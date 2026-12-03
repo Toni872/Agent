@@ -12,8 +12,8 @@ terms: [whatsapp business, api whatsapp, conectar whatsapp con crm, integracion 
 example_queries: ["¿Integráis WhatsApp con el CRM?", "¿Conectáis WhatsApp Business?", "Automatizar WhatsApp"]
 approved: true
 status: approved
-version: 1
+version: 3
 approved_by: antonio
-approved_at: 2026-11-30
+approved_at: 2026-12-02
 ---
-El canal de WhatsApp estará disponible próximamente. Ahora mismo trabajamos por web: cada consulta queda registrada y el agente agenda la cita en tu CRM. La integración con la API oficial se activará cuando Meta complete la verificación de la empresa del cliente.
+WhatsApp no está implementado en la versión actual. El agente funciona por web y las solicitudes de seguimiento humano quedan en una bandeja para revisión manual; no agenda ni escribe en un CRM automáticamente. No hay una fecha confirmada para añadir WhatsApp.

@@ -68,8 +68,8 @@ FORBIDDEN_TOPIC_PATTERNS: tuple[tuple[str, Pattern[str]], ...] = (
     (
         "start-dates-and-schedule",
         re.compile(
-            "\b(cuando empieza|cuando comienza|cuando hay|fecha de inicio|fecha de comienzo|convocatorias?|calendario"
-            "|dedicacion|empezar el|empieza el|empieza la|empezar la|arranque)\b"
+            r"\b(cuando empieza|cuando comienza|cuando hay|fecha de inicio|fecha de comienzo|convocatorias?|calendario"
+            r"|dedicacion|empezar el|empieza el|empieza la|empezar la|arranque)\b"
         ),
     ),
     (
@@ -86,22 +86,22 @@ FORBIDDEN_TOPIC_PATTERNS: tuple[tuple[str, Pattern[str]], ...] = (
     (
         "detailed-syllabus",
         re.compile(
-            "\b(temario|temarios|modulos|unidades|plan de estudios|programa de estudios|syllabus|que se estudia|que s"
-            "e da|contenido detallado|programa detallado)\b"
+            r"\b(temario|temarios|modulos|unidades|plan de estudios|programa de estudios|syllabus|que se estudia|que s"
+            r"e da|contenido detallado|programa detallado)\b"
         ),
     ),
     (
         "entry-requirements",
         re.compile(
-            "\b(requisitos de acceso|requisitos tecnicos|que equipo necesito|que ordenador|que necesito para entrar|e"
-            "quipo necesario|portatil)\b"
+            r"\b(requisitos de acceso|requisitos tecnicos|que equipo necesito|que ordenador|que necesito para entrar|e"
+            r"quipo necesario|portatil)\b"
         ),
     ),
     (
         "internship-conditions",
         re.compile(
-            "\b(cuanto duran las practicas|cuanto pagan|cuanto cobra|remuneracion|remunerado|cuanto me pagan|donde ha"
-            "go las practicas|empresa donde hago|condiciones del convenio|condiciones de las practicas|condiciones del acuerdo)\b"  # noqa: E501
+            r"\b(cuanto duran las practicas|cuanto pagan|cuanto cobra|remuneracion|remunerado|cuanto me pagan|donde ha"
+            r"go las practicas|empresa donde hago|condiciones del convenio|condiciones de las practicas|condiciones del acuerdo)\b"  # noqa: E501
         ),
     ),
 )
@@ -391,16 +391,29 @@ class HybridIndex:
         return filtered[:top_k]
 
 
+def asks_completion_window(folded: str) -> bool:
+    """True when the text asks about finishing or being ready in a time window."""
+    return bool(
+        re.search(
+            r"\b(completar|terminar|finalizar|acabar|tener|tenerlo|tenerla|estar|"
+            r"estaria|estarian|funcionando|listo|lista|entregar|entregarlo|"
+            r"montar|montarlo|implementar|implementarlo)\b",
+            folded,
+        )
+        and re.search(
+            r"\b(cuanto|cuantos|cuantas|tiempo|plazo|duracion|ano|anos|meses|semanas|dias)\b",
+            folded,
+        )
+    )
+
+
 def is_forbidden_topic(query: str, extra_patterns: tuple[str, ...] = ()) -> str | None:
     from core.text import normalize_es
 
     folded = normalize_es(query)
-    asks_completion_window = bool(
-        re.search(r"\b(completar|terminar|finalizar|acabar)\b", folded)
-        and re.search(r"\b(cuanto|cuantos|cuantas|tiempo|plazo|duracion|ano|anos|meses|semanas)\b", folded)
-    )
+    completion_window = asks_completion_window(folded)
     for name, pattern in FORBIDDEN_TOPIC_PATTERNS:
-        if pattern.search(folded) and not (name == "course-duration" and asks_completion_window):
+        if pattern.search(folded) and not (name == "course-duration" and completion_window):
             return name
     for extra in extra_patterns:
         if re.search(extra, folded, re.IGNORECASE):

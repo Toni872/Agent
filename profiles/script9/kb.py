@@ -11,15 +11,15 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         vigencia="2026-11-30",
         contexto="Descripción general de Script9.",
         text=(
-            "Script9 es el agente comercial 360 para pymes B2B: capta cada lead por web, "
-            "lo cualifica y agenda la reunión en tu CRM. WhatsApp, próximamente."
+            "Script9 ayuda a pymes B2B a responder y cualificar consultas web. En el MVP, "
+            "las solicitudes de seguimiento humano quedan en una bandeja; no hay CRM ni WhatsApp conectados."
         ),
         answer=(
-            "Script9 es el agente comercial 360 para pymes B2B. Capta cada lead por web, "
-            "lo cualifica con tu cliente ideal y agenda la reunión directamente en tu CRM, en tu tono "
-            "y sin que cambies de herramientas."
+            "Script9 ayuda a pymes B2B a responder consultas y cualificar oportunidades que llegan por su web. "
+            "En esta versión, las solicitudes de seguimiento humano quedan en una bandeja para que el equipo "
+            "las revise. No hay conexión automática con CRM ni canal WhatsApp activo."
         ),
-        keywords=("script9", "agente comercial", "pymes", "b2b", "whatsapp"),
+        keywords=("script9", "agente comercial", "pymes", "b2b", "web"),
         terms=("que es script9", "que hace script9", "agente comercial 360"),
         example_queries=("¿Qué es Script9?", "¿Qué hacéis?"),
         source="propia",
@@ -32,15 +32,13 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         vigencia="2026-11-30",
         contexto="Catálogo de servicios de Script9.",
         text=(
-            "Agente Comercial 360 en tu web: capta, cualifica y agenda; motor de datos "
-            "en Python e integración nativa con CRM. WhatsApp, próximamente."
+            "Agente comercial web con respuestas aprobadas, cualificación de consultas y bandeja manual "
+            "para seguimiento humano. Las integraciones CRM se definen por proyecto; WhatsApp no está activo."
         ),
         answer=(
-            "En Script9 ponemos un agente comercial 360 en tu web: capta cada lead, "
-            "lo cualifica con tu cliente ideal y agenda la reunión en tu CRM. WhatsApp próximamente. "
-            "Debajo hay un motor "
-            "de datos (scripts en Python para scraping, limpieza y documentos) y una integración "
-            "nativa con tu CRM."
+            "La versión actual responde consultas por web con información aprobada, ayuda a cualificar "
+            "oportunidades y deja las solicitudes de seguimiento humano en una bandeja. No conecta con CRM "
+            "ni agenda reuniones automáticamente. Las integraciones se definen para cada proyecto."
         ),
         keywords=("servicios", "catalogo", "agente comercial", "motor de datos", "crm"),
         terms=("que servicios ofreceis", "que ofreceis", "catalogo"),
@@ -55,13 +53,13 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         vigencia="2026-11-30",
         contexto="Cómo funciona Script9 en tres pasos.",
         text=(
-            "El sistema captura el lead, lo cualifica contra tu cliente ideal y agenda la reunión "
-            "en tu calendario."
+            "El agente responde a consultas web, ayuda a cualificar la oportunidad y deja el seguimiento "
+            "humano en una bandeja de revisión."
         ),
         answer=(
-            "Funciona en tres pasos: captura el lead en cuanto llega, lo enriquece y lo filtra "
-            "contra tu cliente ideal, y agenda la reunión directamente en tu calendario. "
-            "Tu equipo solo ve lo importante."
+            "El agente responde con información aprobada, hace preguntas para entender la consulta y, "
+            "si la persona pide seguimiento humano, deja la conversación en una bandeja para que el equipo "
+            "la revise. No agenda ni escribe en un CRM automáticamente."
         ),
         keywords=("como funciona", "captura", "cualifica", "agenda", "proceso"),
         terms=("como funciona script9", "proceso", "tres pasos"),
@@ -76,12 +74,13 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         vigencia="2026-11-30",
         contexto="Agente Comercial 360 (oferta estrella).",
         text=(
-            "El Agente Comercial 360 capta cada lead por web, lo cualifica con tu "
-            "cliente ideal y agenda la reunión en tu CRM."
+            "El agente comercial web responde consultas, ayuda a cualificar oportunidades y permite "
+            "revisión humana de las solicitudes de seguimiento."
         ),
         answer=(
-            "El Agente Comercial 360 capta cada lead por web, lo cualifica con tu cliente "
-            "ideal y agenda la reunión directamente en tu CRM. Tú cierras; el agente te pone la cita."
+            "El agente comercial web responde con información aprobada y ayuda a entender cada oportunidad. "
+            "Cuando alguien pide seguimiento, el equipo puede revisar la conversación en la bandeja. "
+            "La conexión con CRM o calendarios no está activa en esta versión."
         ),
         keywords=("agente comercial", "agente comercial 360", "captacion", "agendado", "whatsapp"),
         terms=("que es el agente comercial", "agente comercial 360", "captacion de leads", "agendado"),
@@ -96,13 +95,11 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         vigencia="2026-11-30",
         contexto="Disponibilidad de canales del Agente Comercial 360.",
         text=(
-            "El Agente Comercial 360 está disponible por web. El canal de WhatsApp "
-            "estará disponible próximamente."
+            "La versión actual está disponible por web. WhatsApp no está implementado."
         ),
         answer=(
-            "Ahora mismo el Agente Comercial 360 trabaja por web: cualifica cada visitante "
-            "y agenda una cita directamente en tu calendario. WhatsApp estará disponible "
-            "próximamente."
+            "Ahora mismo esta versión funciona por web. WhatsApp no está implementado y las reuniones "
+            "no se agendan automáticamente."
         ),
         keywords=("agente comercial", "whatsapp", "web", "canales", "chatbot"),
         terms=("agente en whatsapp", "agente en web", "canales", "chatbot"),
@@ -138,13 +135,12 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         vigencia="2026-11-30",
         contexto="Integración nativa con CRM y seguridad.",
         text=(
-            "Se integra con tu CRM actual (HubSpot, Salesforce, Pipedrive, Supabase) sin que "
-            "cambies de herramientas, con datos cifrados y cumplimiento GDPR."
+            "La versión actual no está conectada a un CRM. Las integraciones, controles de acceso, "
+            "protección y conservación de datos se definen y verifican según el alcance de cada proyecto."
         ),
         answer=(
-            "Nos integramos con tu CRM actual (HubSpot, Salesforce, Pipedrive o bases de datos "
-            "SQL/Supabase) sin que cambies de herramientas. Tus datos van cifrados y cumplimos "
-            "GDPR; no usamos tus datos para entrenar modelos públicos."
+            "La versión actual no está conectada a un CRM. Podemos estudiar la integración que necesite "
+            "cada proyecto, junto con sus requisitos de acceso, protección y conservación de datos."
         ),
         keywords=("crm", "hubspot", "salesforce", "pipedrive", "gdpr", "seguridad"),
         terms=("integracion crm", "hubspot", "seguridad", "gdpr"),
@@ -159,15 +155,14 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         vigencia="2026-11-30",
         contexto="Proceso de implementación y diagnóstico.",
         text=(
-            "Implementación en 4 semanas (auditoría, desarrollo, integración y puesta en producción) "
-            "y diagnóstico gratuito de 15 minutos."
+            "El alcance y el plazo de implementación dependen del caso. Se puede empezar con un "
+            "diagnóstico gratuito de 15 minutos."
         ),
         answer=(
-            "La implementación es en 4 semanas: auditoría y mapeo, desarrollo, integración con tu "
-            "CRM y calendarios, y puesta en producción. Empezamos con un diagnóstico gratuito de "
-            "15 minutos para ver por dónde se te escapan los leads."
+            "El plazo depende del alcance, los sistemas y los requisitos de cada proyecto; no damos "
+            "una fecha sin revisarlo. Podemos empezar con un diagnóstico gratuito de 15 minutos."
         ),
-        keywords=("implementacion", "proceso", "diagnostico", "4 semanas", "plazos"),
+        keywords=("implementacion", "proceso", "diagnostico", "plazos"),
         terms=("cuanto tarda", "implementacion", "diagnostico", "plazo"),
         example_queries=("¿Cuánto tarda la implementación?", "¿Cómo empezamos?"),
         source="propia",

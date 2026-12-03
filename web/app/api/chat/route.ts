@@ -1,25 +1,7 @@
 import { NextResponse } from "next/server";
+import { isAllowedRequestContext } from "@/lib/request-context";
 
 export const maxDuration = 30;
-
-// Refuses cross-origin browser requests so another origin cannot spend the
-// operator's backend or drive its tooling. Real authentication lives in the
-// backend; this proxy only relays server-side Basic credentials.
-function isAllowedRequestContext(req: Request) {
-  const fetchSite = req.headers.get("sec-fetch-site");
-  if (fetchSite !== null) {
-    return fetchSite === "same-origin" || fetchSite === "none";
-  }
-
-  const origin = req.headers.get("origin");
-  if (origin === null) return true;
-
-  try {
-    return new URL(origin).origin === new URL(req.url).origin;
-  } catch {
-    return false;
-  }
-}
 
 export async function POST(req: Request) {
   if (!isAllowedRequestContext(req)) {

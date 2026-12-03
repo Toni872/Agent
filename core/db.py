@@ -1,5 +1,6 @@
 """Async persistence layer: engine, schema creation and message queries."""
 
+import json
 from collections.abc import AsyncIterator
 
 from sqlalchemy import text
@@ -8,7 +9,9 @@ from sqlmodel import SQLModel, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from core.config import Settings
+from core.encryption import StateCipher
 from core.models import DoNotContactRow, MessageRow, SessionStateRow
+from core.redaction import redact
 
 
 def build_engine(settings: Settings) -> AsyncEngine:
@@ -21,6 +24,37 @@ async def create_schema(engine: AsyncEngine) -> None:
     async with engine.begin() as connection:
         await connection.run_sync(SQLModel.metadata.create_all)
         await _ensure_message_columns(connection)
+
+
+async def protect_persisted_contact_data(engine: AsyncEngine, cipher: StateCipher) -> None:
+    """Encrypt legacy session snapshots and hash legacy do-not-contact identifiers."""
+    async with AsyncSession(engine) as session:
+        state_result = await session.exec(select(SessionStateRow))
+        state_rows = list(state_result.all())
+        for state_row in state_rows:
+            plaintext = cipher.decrypt_state_json(state_row.state_json)
+            if not cipher.is_encrypted_state(state_row.state_json):
+                try:
+                    state_data = json.loads(plaintext)
+                except json.JSONDecodeError:
+                    state_data = {}
+                lead = state_data.get("lead") if isinstance(state_data, dict) else None
+                name = lead.get("name") if isinstance(lead, dict) else None
+                if isinstance(name, str) and name:
+                    message_result = await session.exec(
+                        select(MessageRow).where(MessageRow.session_id == state_row.session_id)
+                    )
+                    for message_row in message_result.all():
+                        message_row.content = redact(
+                            message_row.content, sensitive_values=(name,)
+                        )
+                state_row.state_json = cipher.encrypt_state_json(plaintext)
+
+        dnc_result = await session.exec(select(DoNotContactRow))
+        for dnc_row in dnc_result.all():
+            if not cipher.is_hashed_contact_key(dnc_row.contact_key):
+                dnc_row.contact_key = cipher.hash_contact_key(dnc_row.contact_key)
+        await session.commit()
 
 
 async def _ensure_message_columns(connection) -> None:  # type: ignore[no-untyped-def]

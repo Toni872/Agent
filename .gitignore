@@ -34,3 +34,9 @@ reports/
 
 # Generated documentation PDFs
 docs/pdf/
+
+# Local runtime data
+profiles/script9/knowledge/history.jsonl
+
+# Editor
+.vscode/

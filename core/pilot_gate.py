@@ -11,6 +11,7 @@ import sys
 from core.agent import ConversationEngine
 from core.audit_report import build_audit_report
 from core.db import build_engine, create_schema, load_messages
+from core.encryption import StateCipher
 from core.eval import run_eval
 from core.loader import load_eval_dataset, load_profile
 from core.profile import Profile
@@ -42,6 +43,8 @@ def _check_content(profile: Profile) -> bool:
 async def _run(profile_name: str) -> int:
     import tempfile
     from pathlib import Path
+
+    from cryptography.fernet import Fernet
 
     from core.config import Settings
 
@@ -96,10 +99,14 @@ async def _run(profile_name: str) -> int:
 
     with tempfile.TemporaryDirectory() as td:
         db_path = Path(td) / "pilot_gate.db"
-        settings = Settings(database_url=f"sqlite+aiosqlite:///{db_path.as_posix()}")
+        encryption_key = Fernet.generate_key().decode("ascii")
+        settings = Settings(
+            database_url=f"sqlite+aiosqlite:///{db_path.as_posix()}",
+            agent_encryption_key=encryption_key,
+        )
         db_engine = build_engine(settings)
         await create_schema(db_engine)
-        store = SqliteSessionStore(db_engine)
+        store = SqliteSessionStore(db_engine, StateCipher(encryption_key))
         engine = ConversationEngine(profile, store=store)
 
         reply = await engine.handle("gate-smoke", "¿cuánto cuesta el curso?")

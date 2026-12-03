@@ -1,5 +1,7 @@
 # Guía de configuración de WhatsApp Cloud API
 
+> **Fuera del MVP actual de Script9.** Esta guía es material de referencia para una fase futura; WhatsApp no está implementado ni debe ofrecerse como canal disponible.
+
 **Agente Comercial 360 — Script9**
 
 Esta guía describe cómo dejar operativo un número de WhatsApp Business con la Cloud API de Meta y conectarlo al Agente Comercial 360. Está pensada para seguirse en orden, con el cliente y el equipo técnico trabajando cada uno en su parte. El objetivo es llegar a una prueba end-to-end verificada, sin errores de permisos ni tokens caducados.

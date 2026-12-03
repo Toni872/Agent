@@ -5,10 +5,10 @@
 ## One-pager (para enviar o leer en 60s)
 
 **Problema**: equipos respondiendo las mismas consultas, con riesgo de inventar precios/condiciones o tardar demasiado.
-**Solución**: agente conversacional por perfil que responde **solo con contenido aprobado**, con guardrails (precio/financiación/temario/temas prohibidos), redacción de PII, registro de dudas y derivación a humano.
+**Solución MVP actual**: agente web por perfil que responde **solo con contenido aprobado**, ayuda a cualificar consultas y deja las solicitudes de seguimiento humano en una bandeja protegida. La revisión y el contacto los hace una persona.
 **No es**: un chatbot genérico que “se inventa” respuestas.
 **Resultado del piloto (30 días)**: baseline vs después en 1-2 métricas acordadas (tiempo de primera respuesta, % resueltas con contenido aprobado, % derivaciones correctas, leads/handoff capturados).
-**Cómo se entrega**: 1 canal, 1 perfil, KB aprobada, eval + pilot gate en verde, export/reporte de auditoría, reporte semanal de dudas/guards/handoffs.
+**Cómo se entrega**: 1 canal web, 1 perfil, KB aprobada, eval + pilot gate en verde, bandeja manual y export CSV.
 **Condición**: piloto pago con alcance fijo; si se cumple la métrica, convierte a plan mensual.
 
 ## Checklist de intake (antes de armar el perfil)
@@ -18,15 +18,17 @@
 - [ ] Lista de temas prohibidos / sensibles (precio, condiciones, legales, garantías).
 - [ ] Mensaje y destinatario de handoff humano.
 - [ ] Política de retención/borrado y datos que no se deben pedir.
+- [ ] Clave de cifrado configurada fuera del repositorio, HTTPS y credenciales de operador no predeterminadas.
+- [ ] Prueba con datos sintéticos y verificación del borrado antes de captar datos reales.
 - [ ] Métrica de éxito, baseline y fecha de revisión (día 30).
 - [ ] Responsable que recibirá export/reportes de auditoría (JSONL/CSV/JSON) y criterio de revisión.
 - [ ] Acceso/canal técnico de despliegue (web, WhatsApp, CRM, etc.).
 
 ## Plantilla de propuesta de piloto (30 días)
 
-**Alcance**: 1 perfil, 1 canal, hasta 50 pasajes KB, hasta 3 iteraciones de KB, guards estándar + prohibidos del cliente, handoff humano, reporte semanal.
+**Alcance**: 1 perfil, 1 canal web, hasta 50 pasajes KB, hasta 3 iteraciones de KB, guards estándar + prohibidos del cliente, handoff humano, bandeja manual y reporte semanal.
 
-**No incluye**: multicanal, integraciones custom no cotizadas, promesas de revenue, respuestas fuera de contenido aprobado.
+**No incluye**: WhatsApp, escritura automática en CRM, agenda automática, multicanal, integraciones custom no cotizadas, promesas de revenue ni respuestas fuera de contenido aprobado.
 
 **Métrica de éxito**: ___ (baseline ___ → objetivo ___).
 

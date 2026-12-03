@@ -6,11 +6,12 @@ from httpx import ASGITransport, AsyncClient
 
 
 @pytest.fixture
-def settings(tmp_path):
+def settings(tmp_path, encryption_key: str):
     return Settings(
         agent_basic_auth_user="op",
         agent_basic_auth_password="secret",
         database_url=f"sqlite+aiosqlite:///{(tmp_path / 'dnc.db').as_posix()}",
+        agent_encryption_key=encryption_key,
     )
 
 
