@@ -8,7 +8,7 @@ Motor conversacional **genérico y reutilizable**, guiado por perfiles de client
 
 - **Un deployment por perfil.** Al inicio cada cliente corre su propia instancia; el multitenant real queda para más adelante, reduciendo el riesgo de fuga entre cuentas.
 - **Fail-closed.** Si no hay respuesta aprobada, el agente lo dice con honestidad y propone contacto humano. Nunca inventa información.
-- **Privacidad desde el diseño.** Los datos personales se redactan antes de persistir; la retención y el borrado son explícitos.
+- **Privacidad desde el diseño.** Los mensajes persistidos redactan email/teléfono/documentos; los datos de contacto compartidos voluntariamente para un seguimiento se guardan en el estado del lead.
 
 ## Estructura
 
@@ -18,7 +18,7 @@ core/                 # motor reutilizable (sin contenido de cliente)
   rules.py            # guards de entrada/salida y disparadores
   retrieval.py        # híbrido BM25 + TF-IDF/coseno + RRF + rerank
   knowledge.py        # ingesta/auditoría/versionado de DAT-*.md
-  contact.py          # claves de contacto para DO_NOT_CONTACT
+  contact.py          # extracción de datos de contacto y claves DNC
   redaction.py        # redacción de PII
   retention.py        # retención y borrado
   llm.py              # LLM opcional (OpenAI-compatible)
@@ -32,7 +32,7 @@ core/                 # motor reutilizable (sin contenido de cliente)
   audit_export.py     # export CSV de conversaciones
   text.py             # normalización (normalize_es)
   pilot_gate.py       # gate fail-closed pre-publicación
-  api/                # superficie FastAPI
+  api/                # superficie FastAPI, incluida la bandeja protegida de leads
 profiles/
   demo/               # perfil 100 % sintético (ejemplo entregable)
     content.py  kb.py  prompts.py  theme.py  rules.py  profile.py
@@ -89,6 +89,16 @@ npm run dev
 ```
 
 Abrir `http://localhost:3000`. Las credenciales de `web/.env.local` deben coincidir con las del backend.
+
+## Bandeja de leads Script9
+
+Abre `http://localhost:3000/leads` dentro de la misma aplicación. El navegador pide las credenciales Basic Auth del operador; el backend vuelve a validarlas. La bandeja muestra las conversaciones del perfil activo, permite exportar CSV y marca explícitamente los contactos con estado `No contactar`.
+
+El agente solo solicita email o teléfono después de que la persona pide seguimiento humano; compartirlo es opcional y el aviso aparece antes de guardarlo. No hay integración automática con CRM. WhatsApp queda fuera del MVP actual.
+
+La API requiere `AGENT_ENCRYPTION_KEY`: se usa Fernet para cifrar el estado persistido de las conversaciones y HMAC para guardar las claves `DO_NOT_CONTACT` sin exponer email/teléfono. Al arrancar, los estados antiguos se cifran y los nombres capturados se redactan de los mensajes guardados. La clave vive fuera del repositorio; perderla impide descifrar los estados. Genera una con `uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` y guárdala en `.env` o en un gestor de secretos.
+
+El cifrado no sustituye HTTPS, credenciales de operador robustas, copias de seguridad protegidas ni una revisión de retención y obligaciones legales. No actives captación pública hasta configurar y validar esos controles.
 
 ## Variables de entorno
 

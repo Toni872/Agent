@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from core.config import Settings, get_settings
-from core.contact import extract_contact_keys
+from core.contact import extract_contact_details, extract_contact_keys
 from core.llm import LLMClient, NoopLLM
 from core.profile import Profile
 from core.redaction import redact
@@ -124,6 +124,11 @@ _HIGH_INTENT = re.compile(
 _SELF_DECISION = re.compile(r"\b(?:yo|mio|propio|yo solo|yo sola)\b")
 _NAME_RE = re.compile(
     r"\b(?:me llamo|soy|mi nombre es)\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+(?:\s+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+){0,3})",
+    re.IGNORECASE,
+)
+_CONTACT_DECLINE = re.compile(
+    r"^(?:no(?:[, ]+gracias)?|mejor no|paso|prefiero no(?:\s+(?:compartir(?:lo|la)?|"
+    r"dejar(?:lo|la)?|dar(?:lo|la)?))?|no quiero (?:compartir|dejar|dar)(?:lo|la)?)(?:[.! ]*)$",
     re.IGNORECASE,
 )
 _RAM_BOT_ASK = re.compile(
@@ -308,11 +313,51 @@ class ConversationEngine:
         return await self._converse(session_id, message, folded, state)
 
     async def _after_handoff(self, session_id: str, message: str, state: Any) -> AgentReply:
-        if state.lead.name is None:
-            m = _NAME_RE.search(message)
-            if m:
-                state.lead.name = " ".join(m.group(1).split())
-        reply = self.profile.content.handoff_message
+        content = self.profile.content
+        contact_flow_enabled = bool(content.contact_received_reply and content.contact_declined_reply)
+        if not contact_flow_enabled:
+            if state.lead.name is None:
+                m = _NAME_RE.search(message)
+                if m:
+                    state.lead.name = " ".join(m.group(1).split())
+            reply = content.handoff_message
+        elif state.contact_capture_status == "awaiting":
+            details = extract_contact_details(message)
+            if details.email or details.phone:
+                state.lead.email = details.email or state.lead.email
+                state.lead.phone = details.phone or state.lead.phone
+                state.contact_capture_status = "captured"
+                reply = content.contact_received_reply
+            elif _CONTACT_DECLINE.fullmatch(normalize_es(message)):
+                state.contact_capture_status = "declined"
+                reply = content.contact_declined_reply
+            else:
+                if state.lead.name is None:
+                    m = _NAME_RE.search(message)
+                    if m:
+                        state.lead.name = " ".join(m.group(1).split())
+                reply = content.handoff_message
+        elif state.contact_capture_status == "captured":
+            reply = content.contact_received_reply
+        elif state.contact_capture_status == "declined":
+            reply = content.contact_declined_reply
+        elif state.handoff_reason in {"complaint", "sensitive_topic", "low_confidence"}:
+            folded = normalize_es(message).strip()
+            if _GENERIC_CALL_ACCEPTANCE.fullmatch(folded):
+                state.contact_capture_status = "awaiting"
+                reply = content.handoff_message
+            elif _CONTACT_DECLINE.fullmatch(folded):
+                state.contact_capture_status = "declined"
+                reply = content.contact_declined_reply
+            elif state.handoff_reason == "complaint":
+                reply = content.complaint_reply or content.handoff_message
+            elif state.handoff_reason == "sensitive_topic":
+                reply = content.sensitive_topic_reply or content.handoff_message
+            else:
+                reply = content.low_confidence_reply or content.handoff_message
+        else:
+            state.contact_capture_status = "awaiting"
+            reply = content.handoff_message
         r=AgentReply(text=reply, escalated=True, intent="handoff", action="handoff")
         await self._record(session_id, message, r)
         return r
@@ -359,6 +404,27 @@ class ConversationEngine:
         reply = templates.get(reason, self.profile.content.handoff_message)
         state.handoff_fired = True
         state.escalated = True
+        state.handoff_reason = reason
+        content = self.profile.content
+        if content.contact_received_reply and content.contact_declined_reply and reason in {
+            "human_requested", "call_accepted",
+        }:
+            if state.lead.name is None:
+                name_match = _NAME_RE.search(message)
+                if name_match:
+                    state.lead.name = " ".join(name_match.group(1).split())
+            details = extract_contact_details(message)
+            if details.email or details.phone:
+                state.lead.email = details.email or state.lead.email
+                state.lead.phone = details.phone or state.lead.phone
+                state.contact_capture_status = "captured"
+                reply = content.contact_received_reply
+            else:
+                state.contact_capture_status = "awaiting"
+                if reason == "human_requested":
+                    reply = content.handoff_message
+                else:
+                    reply = self._call_accepted_reply() or content.handoff_message
         await self.store.mark_escalated(session_id)
         r=AgentReply(text=reply, escalated=True, intent="handoff", action="handoff", guard=reason)
         await self._record(session_id, message, r)
@@ -1155,7 +1221,12 @@ class ConversationEngine:
         input_tokens = reply.input_tokens if isinstance(reply, AgentReply) else 0
         output_tokens = reply.output_tokens if isinstance(reply, AgentReply) else 0
         cost_usd = reply.cost_usd if isinstance(reply, AgentReply) else 0.0
-        for role, content in (("user", redact(user_text)), ("assistant", reply_text)):
+        state = await self.store.get(session_id)
+        sensitive_values = (state.lead.name,) if state.lead.name else ()
+        for role, content in (
+            ("user", redact(user_text, sensitive_values=sensitive_values)),
+            ("assistant", redact(reply_text, sensitive_values=sensitive_values)),
+        ):
             await self.store.add_turn(
                 session_id,
                 role,
@@ -1204,9 +1275,12 @@ class ConversationEngine:
         db_engine = getattr(self.store, "_db_engine", None)
         if db_engine is None:
             return False
+        cipher = getattr(self.store, "_cipher", None)
+        if cipher is None:
+            raise RuntimeError("Persistent DO_NOT_CONTACT requires AGENT_ENCRYPTION_KEY")
         from core.db import is_do_not_contact
         for key in extract_contact_keys(message):
-            if await is_do_not_contact(db_engine, key):
+            if await is_do_not_contact(db_engine, cipher.hash_contact_key(key)):
                 state.stopped = True
                 state.lead.no_contact = True
                 state.conversation_status = "do_not_contact"
@@ -1217,9 +1291,12 @@ class ConversationEngine:
         db_engine = getattr(self.store, "_db_engine", None)
         if db_engine is None:
             return
+        cipher = getattr(self.store, "_cipher", None)
+        if cipher is None:
+            raise RuntimeError("Persistent DO_NOT_CONTACT requires AGENT_ENCRYPTION_KEY")
         from core.db import upsert_do_not_contact
         for key in extract_contact_keys(message):
             await upsert_do_not_contact(
-                db_engine, contact_key=key, reason="stop",
+                db_engine, contact_key=cipher.hash_contact_key(key), reason="stop",
                 source_session_id=session_id, profile=self.profile.name,
             )

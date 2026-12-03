@@ -32,6 +32,11 @@ def redact_phone(text: str) -> str:
     return _PHONE_PATTERN.sub(REDACTED_PHONE, text)
 
 
-def redact(text: str) -> str:
-    """Apply every redaction pass in a stable, safe order."""
-    return redact_phone(redact_email(redact_document(text)))
+def redact(text: str, *, sensitive_values: tuple[str, ...] = ()) -> str:
+    """Redact common identifiers and any explicitly known personal values."""
+    redacted = redact_phone(redact_email(redact_document(text)))
+    for value in sensitive_values:
+        if value.strip():
+            pattern = re.compile(rf"(?<!\w){re.escape(value.strip())}(?!\w)", re.IGNORECASE)
+            redacted = pattern.sub("<name>", redacted)
+    return redacted

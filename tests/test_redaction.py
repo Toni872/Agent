@@ -30,3 +30,7 @@ def test_redacts_combined() -> None:
 
 def test_leaves_plain_text_untouched() -> None:
     assert redact("hola, ¿qué cursos tenéis?") == "hola, ¿qué cursos tenéis?"
+
+
+def test_redacts_known_lead_name() -> None:
+    assert redact("Hola Ana, gracias.", sensitive_values=("Ana",)) == "Hola <name>, gracias."

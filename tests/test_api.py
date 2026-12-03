@@ -9,11 +9,12 @@ from httpx import ASGITransport, AsyncClient
 
 
 @pytest.fixture
-def settings(tmp_path) -> Settings:
+def settings(tmp_path, encryption_key: str) -> Settings:
     return Settings(
         agent_basic_auth_user="op",
         agent_basic_auth_password="secret",
         database_url=f"sqlite+aiosqlite:///{(tmp_path / 'api.db').as_posix()}",
+        agent_encryption_key=encryption_key,
     )
 
 
@@ -37,11 +38,27 @@ async def test_chat_requires_auth_when_unconfigured() -> None:
     # Explicit None keeps the test independent of a developer's local .env.
     app = create_app(
         load_profile("demo"),
-        settings=Settings(agent_basic_auth_user=None, agent_basic_auth_password=None),
+        settings=Settings(
+            agent_basic_auth_user=None,
+            agent_basic_auth_password=None,
+            agent_encryption_key="MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
+        ),
     )
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.post("/chat", json={"session_id": "s", "message": "hola"})
     assert response.status_code == 503
+
+
+def test_api_requires_encryption_key() -> None:
+    with pytest.raises(ValueError, match="AGENT_ENCRYPTION_KEY is required"):
+        create_app(
+            load_profile("demo"),
+            settings=Settings(
+                agent_encryption_key=None,
+                agent_basic_auth_user="op",
+                agent_basic_auth_password="secret",
+            ),
+        )
 
 
 async def test_chat_rejects_invalid_auth(app: FastAPI) -> None:

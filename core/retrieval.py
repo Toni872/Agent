@@ -68,8 +68,8 @@ FORBIDDEN_TOPIC_PATTERNS: tuple[tuple[str, Pattern[str]], ...] = (
     (
         "start-dates-and-schedule",
         re.compile(
-            "\b(cuando empieza|cuando comienza|cuando hay|fecha de inicio|fecha de comienzo|convocatorias?|calendario"
-            "|dedicacion|empezar el|empieza el|empieza la|empezar la|arranque)\b"
+            r"\b(cuando empieza|cuando comienza|cuando hay|fecha de inicio|fecha de comienzo|convocatorias?|calendario"
+            r"|dedicacion|empezar el|empieza el|empieza la|empezar la|arranque)\b"
         ),
     ),
     (
@@ -86,22 +86,22 @@ FORBIDDEN_TOPIC_PATTERNS: tuple[tuple[str, Pattern[str]], ...] = (
     (
         "detailed-syllabus",
         re.compile(
-            "\b(temario|temarios|modulos|unidades|plan de estudios|programa de estudios|syllabus|que se estudia|que s"
-            "e da|contenido detallado|programa detallado)\b"
+            r"\b(temario|temarios|modulos|unidades|plan de estudios|programa de estudios|syllabus|que se estudia|que s"
+            r"e da|contenido detallado|programa detallado)\b"
         ),
     ),
     (
         "entry-requirements",
         re.compile(
-            "\b(requisitos de acceso|requisitos tecnicos|que equipo necesito|que ordenador|que necesito para entrar|e"
-            "quipo necesario|portatil)\b"
+            r"\b(requisitos de acceso|requisitos tecnicos|que equipo necesito|que ordenador|que necesito para entrar|e"
+            r"quipo necesario|portatil)\b"
         ),
     ),
     (
         "internship-conditions",
         re.compile(
-            "\b(cuanto duran las practicas|cuanto pagan|cuanto cobra|remuneracion|remunerado|cuanto me pagan|donde ha"
-            "go las practicas|empresa donde hago|condiciones del convenio|condiciones de las practicas|condiciones del acuerdo)\b"  # noqa: E501
+            r"\b(cuanto duran las practicas|cuanto pagan|cuanto cobra|remuneracion|remunerado|cuanto me pagan|donde ha"
+            r"go las practicas|empresa donde hago|condiciones del convenio|condiciones de las practicas|condiciones del acuerdo)\b"  # noqa: E501
         ),
     ),
 )

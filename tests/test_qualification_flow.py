@@ -103,7 +103,7 @@ async def test_follow_up_completion_proposes_call() -> None:
     state.asked_cal = list(_CAL_IDS)
     q = engine._next_follow_up(state)
     assert "¿Hay algo más" not in q
-    assert "llame" in q.lower() or "antonio" in q.lower()
+    assert "llamada" in q.lower()
 
 
 async def test_acceptance_after_qualified_proposal_escalates() -> None:

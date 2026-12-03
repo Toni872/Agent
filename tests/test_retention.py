@@ -7,8 +7,9 @@ import pytest
 from core.agent import ConversationEngine
 from core.audit_export import _row_dict
 from core.db import create_schema, load_messages, save_message
+from core.encryption import StateCipher
 from core.loader import load_profile
-from core.models import MessageRow
+from core.models import MessageRow, SessionStateRow
 from core.retention import delete_session, purge_expired
 from core.session import SqliteSessionStore
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -53,30 +54,45 @@ async def test_save_and_load(engine: AsyncEngine) -> None:
 async def test_delete_session_only_removes_target(engine: AsyncEngine) -> None:
     await save_message(engine, "s1", "user", "hola")
     await save_message(engine, "s2", "user", "hola")
+    async with AsyncSession(engine) as session:
+        session.add(SessionStateRow(session_id="s1", state_json='{"lead":{"email":"a@example.com"}}'))
+        session.add(SessionStateRow(session_id="s2", state_json='{"lead":{"email":"b@example.com"}}'))
+        await session.commit()
     removed = await delete_session(engine, "s1")
     assert removed == 1
     assert await load_messages(engine, "s1") == []
     assert len(await load_messages(engine, "s2")) == 1
+    async with AsyncSession(engine) as session:
+        assert await session.get(SessionStateRow, "s1") is None
+        assert await session.get(SessionStateRow, "s2") is not None
 
 
 async def test_purge_expired_removes_only_old_rows(engine: AsyncEngine) -> None:
-    old = datetime.now(UTC) - timedelta(days=120)
+    now = datetime.now(UTC)
+    old = now - timedelta(days=120)
     async with AsyncSession(engine) as session:
         session.add(MessageRow(session_id="old", role="user", content="hola", created_at=old))
         session.add(MessageRow(session_id="new", role="user", content="hola"))
+        session.add(SessionStateRow(session_id="old", state_json="{}", updated_at=old))
+        session.add(SessionStateRow(session_id="new", state_json="{}", updated_at=now))
         await session.commit()
-    removed = await purge_expired(engine, 90)
+    removed = await purge_expired(engine, 90, now=now)
     assert removed == 1
     assert await load_messages(engine, "old") == []
     assert len(await load_messages(engine, "new")) == 1
+    async with AsyncSession(engine) as session:
+        assert await session.get(SessionStateRow, "old") is None
+        assert await session.get(SessionStateRow, "new") is not None
 
 
 async def test_purge_expired_rejects_negative_days(engine: AsyncEngine) -> None:
     with pytest.raises(ValueError):
         await purge_expired(engine, -1)
 
-async def test_sqlite_session_store_persists_audit_metadata(engine: AsyncEngine) -> None:
-    store = SqliteSessionStore(engine)
+async def test_sqlite_session_store_persists_audit_metadata(
+    engine: AsyncEngine, state_cipher: StateCipher
+) -> None:
+    store = SqliteSessionStore(engine, state_cipher)
     agent = ConversationEngine(load_profile("demo"), store=store)
     reply = await agent.handle("audit-s1", "Hola, quiero informarme")
     assert reply.text
@@ -92,21 +108,25 @@ async def test_sqlite_session_store_persists_audit_metadata(engine: AsyncEngine)
     assert export_row["session_id"] == "audit-s1"
     assert "content" in export_row
 
-async def test_sqlite_session_store_rehydrates_from_db(engine: AsyncEngine) -> None:
-    store = SqliteSessionStore(engine)
+async def test_sqlite_session_store_rehydrates_from_db(
+    engine: AsyncEngine, state_cipher: StateCipher
+) -> None:
+    store = SqliteSessionStore(engine, state_cipher)
     agent = ConversationEngine(load_profile("demo"), store=store)
     await agent.handle("rehydrate-s1", "Hola")
     await agent.handle("rehydrate-s1", "quiero hablar con una persona")
 
-    fresh_store = SqliteSessionStore(engine)
+    fresh_store = SqliteSessionStore(engine, state_cipher)
     state = await fresh_store.get("rehydrate-s1")
     assert len(state.turns) >= 4
     assert state.escalated is True
     assert state.handoff_fired is True
 
 
-async def test_sqlite_session_store_rehydrates_full_state(engine: AsyncEngine) -> None:
-    store = SqliteSessionStore(engine)
+async def test_sqlite_session_store_rehydrates_full_state(
+    engine: AsyncEngine, state_cipher: StateCipher
+) -> None:
+    store = SqliteSessionStore(engine, state_cipher)
     agent = ConversationEngine(load_profile("demo"), store=store)
     session_id = "rehydrate-full"
     await agent.handle(session_id, "Hola, me llamo Ana")
@@ -125,7 +145,7 @@ async def test_sqlite_session_store_rehydrates_full_state(engine: AsyncEngine) -
     state.lead.name = "Ana"
     await store.save_state(session_id)
 
-    fresh = SqliteSessionStore(engine)
+    fresh = SqliteSessionStore(engine, state_cipher)
     restored = await fresh.get(session_id)
     assert restored.call_proposal_count == 2
     assert restored.turns_since_call == 3

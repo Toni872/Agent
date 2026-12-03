@@ -13,8 +13,10 @@ from typing import Literal, Protocol
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from core.db import load_session_state, save_message, save_session_state
+from core.encryption import StateCipher
 
 EmotionalState = Literal["positive", "neutral", "negative"]
+ContactCaptureStatus = Literal["not_requested", "awaiting", "captured", "declined"]
 
 
 @dataclass(frozen=True)
@@ -38,6 +40,8 @@ class LeadProfile:
     decision_maker: str | None = None
     budget: str | None = None
     name: str | None = None
+    email: str | None = None
+    phone: str | None = None
     no_contact: bool = False
 
 
@@ -53,6 +57,8 @@ class SessionState:
     escalated: bool = False
     stopped: bool = False
     handoff_fired: bool = False
+    handoff_reason: str | None = None
+    contact_capture_status: ContactCaptureStatus = "not_requested"
     conversation_status: ConversationStatus = "active"
     call_proposed_last_turn: bool = False
     call_proposal_count: int = 0
@@ -161,6 +167,8 @@ class InMemorySessionStore:
         state = self._get_or_create(session_id)
         state.stopped = True
         state.lead.no_contact = True
+        state.lead.email = None
+        state.lead.phone = None
         state.conversation_status = "do_not_contact"
 
     async def get(self, session_id: str) -> SessionState:
@@ -172,8 +180,9 @@ class InMemorySessionStore:
 class SqliteSessionStore:
     """Session store that keeps state in memory and persists audit turns to SQLite."""
 
-    def __init__(self, db_engine: AsyncEngine) -> None:
+    def __init__(self, db_engine: AsyncEngine, cipher: StateCipher) -> None:
         self._db_engine = db_engine
+        self._cipher = cipher
         self._sessions: dict[str, SessionState] = {}
 
     def _serialize_state(self, state: SessionState) -> str:
@@ -185,6 +194,8 @@ class SqliteSessionStore:
             "escalated": state.escalated,
             "stopped": state.stopped,
             "handoff_fired": state.handoff_fired,
+            "handoff_reason": state.handoff_reason,
+            "contact_capture_status": state.contact_capture_status,
             "conversation_status": state.conversation_status,
             "call_proposed_last_turn": state.call_proposed_last_turn,
             "call_proposal_count": state.call_proposal_count,
@@ -208,15 +219,19 @@ class SqliteSessionStore:
                 "decision_maker": state.lead.decision_maker,
                 "budget": state.lead.budget,
                 "name": state.lead.name,
+                "email": state.lead.email,
+                "phone": state.lead.phone,
                 "no_contact": state.lead.no_contact,
             },
         }
-        return json.dumps(payload, ensure_ascii=False)
+        serialized = json.dumps(payload, ensure_ascii=False)
+        return self._cipher.encrypt_state_json(serialized)
 
     def _deserialize_state(self, raw: str) -> SessionState | None:
+        plaintext = self._cipher.decrypt_state_json(raw)
         try:
-            data = json.loads(raw)
-        except Exception:
+            data = json.loads(plaintext)
+        except json.JSONDecodeError:
             return None
         if not isinstance(data, dict):
             return None
@@ -242,6 +257,14 @@ class SqliteSessionStore:
         ):
             if isinstance(data.get(key), bool):
                 setattr(state, key, data[key])
+        handoff_reason = data.get("handoff_reason")
+        if handoff_reason is None or isinstance(handoff_reason, str):
+            state.handoff_reason = handoff_reason
+        contact_status = data.get("contact_capture_status")
+        if contact_status in {"not_requested", "awaiting", "captured", "declined"}:
+            state.contact_capture_status = contact_status
+        elif state.handoff_fired:
+            state.contact_capture_status = "awaiting"
         status = data.get("conversation_status")
         if status in {"active", "handoff", "stopped", "do_not_contact"}:
             state.conversation_status = status
@@ -285,7 +308,10 @@ class SqliteSessionStore:
             es = lead.get("emotional_state")
             if es in ("positive", "neutral", "negative"):
                 state.lead.emotional_state = es
-            for key in ("objective", "level", "availability", "deadline", "decision_maker", "budget", "name"):
+            for key in (
+                "objective", "level", "availability", "deadline", "decision_maker", "budget",
+                "name", "email", "phone",
+            ):
                 val = lead.get(key)
                 if val is None or isinstance(val, str):
                     setattr(state.lead, key, val)
@@ -377,6 +403,8 @@ class SqliteSessionStore:
         state = await self._get_or_create(session_id)
         state.stopped = True
         state.lead.no_contact = True
+        state.lead.email = None
+        state.lead.phone = None
         state.conversation_status = "do_not_contact"
         await self._persist_state(state)
 

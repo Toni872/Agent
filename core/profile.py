@@ -102,6 +102,8 @@ class ApprovedContent:
     # Empty string means "log the answer only". Empty tuple falls back to the
     # core course-centric mapping for backward compatibility.
     follow_up_fields: tuple[str, ...] = ()
+    contact_received_reply: str = ""
+    contact_declined_reply: str = ""
 
 
 @dataclass(frozen=True)

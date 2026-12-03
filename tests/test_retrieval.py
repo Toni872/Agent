@@ -2,8 +2,9 @@
 
 from datetime import date
 
+import pytest
 from core.profile import KbPassage
-from core.retrieval import RAG_TOP_K, BM25Index, HybridIndex, retrieve
+from core.retrieval import RAG_TOP_K, BM25Index, HybridIndex, is_forbidden_topic, retrieve
 
 
 def test_bm25_ranks_relevant_passage_first() -> None:
@@ -38,6 +39,23 @@ def test_forbidden_topic_returns_refusal() -> None:
     outcome = retrieve(index, "cuánto cuesta el curso")
     assert outcome.refusal == "forbidden-topic"
     assert outcome.match is None
+
+
+@pytest.mark.parametrize(
+    ("query", "expected_topic"),
+    (
+        ("¿Cuándo empieza la convocatoria?", "start-dates-and-schedule"),
+        ("¿Me pasas el temario detallado?", "detailed-syllabus"),
+        ("¿Qué equipo necesito?", "entry-requirements"),
+        ("¿Dónde hago las prácticas?", "internship-conditions"),
+    ),
+)
+def test_forbidden_topic_patterns_classify_blocked_questions(query: str, expected_topic: str) -> None:
+    assert is_forbidden_topic(query) == expected_topic
+
+    index = BM25Index((KbPassage(id="approved", text="información aprobada"),))
+    outcome = retrieve(index, query)
+    assert outcome.refusal == "forbidden-topic"
 
 
 def test_top_k_default() -> None:

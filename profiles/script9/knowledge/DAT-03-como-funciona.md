@@ -12,8 +12,8 @@ terms: [como funciona script9, proceso, tres pasos]
 example_queries: ["¿Cómo funciona?", "¿Cómo es el proceso?"]
 approved: true
 status: approved
-version: 1
+version: 2
 approved_by: antonio
-approved_at: 2026-11-30
+approved_at: 2026-12-02
 ---
-Funciona en tres pasos: captura el lead en cuanto llega, lo enriquece y lo filtra contra tu cliente ideal, y agenda la reunión directamente en tu calendario. Tu equipo solo ve lo importante.
+El agente responde con información aprobada, hace preguntas para entender cada consulta y, si la persona pide seguimiento humano, deja la conversación en una bandeja para que el equipo la revise. No agenda ni escribe en un CRM automáticamente.

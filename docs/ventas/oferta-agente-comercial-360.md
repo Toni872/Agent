@@ -1,6 +1,6 @@
 # Agente Comercial 360
 
-Tu web deja de contestar "ya te llamamos" y empieza a cerrar citas. El agente capta, cualifica y agenda cada consulta con tu tono y tu CRM. Ahora por web; WhatsApp, próximamente.
+El MVP actual responde consultas web con información aprobada, ayuda a cualificar oportunidades y deja las solicitudes de seguimiento humano en una bandeja. La revisión y el contacto los hace una persona. No hay integración automática con CRM, agenda automática ni WhatsApp.
 
 ## Camino rápido
 
@@ -22,11 +22,11 @@ Si contestas "sí" a dos o más, la conversación merece 15 minutos.
 
 | Paso | Resultado observable |
 |---|---|
-| Capta | Responde al instante, sin formularios largos |
-| Cualifica | Aplica tu ICP y recoge presupuesto, urgencia y decisión |
-| Agenda | Deja la cita en tu calendario y la oportunidad en tu CRM |
+| Responde | Contesta con información aprobada del negocio |
+| Cualifica | Hace preguntas para entender necesidad y contexto |
+| Deriva | Deja solicitudes de seguimiento en una bandeja para revisión humana |
 
-No sustituye a tu equipo comercial: le quita el trabajo repetitivo y le entrega conversaciones listas para cerrar.
+No sustituye al equipo comercial ni cierra ventas por sí solo. Las integraciones con CRM o calendarios se definen y validan aparte.
 
 ## Inversión
 
@@ -38,11 +38,11 @@ Hipótesis a validar con pilotos, no tarifa cerrada.
 | Suscripción | 500–1.500 €/mes |
 | Variable | 20–60 € por reunión cualificada, solo con atribución fiable |
 
-## Alcance de hoy
+## Alcance del MVP actual
 
-- **Incluido**: captación, cualificación y booking por web; traspaso a humano; métricas de conversación.
-- **Próximamente**: WhatsApp Cloud API.
-- **Fuera de alcance**: prometer cierres, inventar datos, reemplazar a tu equipo.
+- **Incluido**: chat web, respuestas aprobadas, cualificación conversacional, derivación humana, bandeja manual y exportación CSV.
+- **No incluido**: WhatsApp, escritura automática en CRM, agenda automática o publicación con datos reales sin configurar y validar seguridad, privacidad y retención.
+- **No se promete**: cierres, revenue, automatización de extremo a extremo ni plazos fijos.
 
 ## Siguiente paso
 
