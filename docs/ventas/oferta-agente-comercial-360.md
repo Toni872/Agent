@@ -1,11 +1,13 @@
 # Agente Comercial 360
 
-El MVP actual responde consultas web con información aprobada, ayuda a cualificar oportunidades y deja las solicitudes de seguimiento humano en una bandeja. La revisión y el contacto los hace una persona. No hay integración automática con CRM, agenda automática ni WhatsApp.
+Script9 instala en la web de un negocio un comercial digital que responde con información aprobada, cualifica la oportunidad y deja el lead con contexto para que una persona decida el siguiente paso. No sustituye al equipo comercial: le entrega conversaciones mejor preparadas.
+
+El MVP actual responde consultas web, cualifica y deriva a una bandeja manual. No incluye WhatsApp, escritura automática en CRM, agenda automática ni cierre automático. La revisión y el contacto los hace una persona.
 
 ## Camino rápido
 
-1. Mira la demo real de 40 s: [demo-agente-comercial.mp4](demo/demo-agente-comercial.mp4). Versión pública prevista: <https://www.script-9.com/oferta/index.html>.
-2. Comprueba si tu caso encaja con las tres señales de abajo.
+1. Mira la demo de 40 s: [demo-agente-comercial.mp4](demo/demo-agente-comercial.mp4).
+2. Comprueba si tu caso encaja con dos de las tres señales.
 3. Reserva 15 min: <https://cal.com/reunion-script9/chat-rapido>.
 
 ## ¿Encaja contigo?
@@ -13,8 +15,8 @@ El MVP actual responde consultas web con información aprobada, ayuda a cualific
 | Señal | Lo que suele pasar hoy |
 |---|---|
 | Recibes consultas por web | Contestas tarde o siempre lo mismo |
-| Ya usas un CRM | Los leads quedan sin cualificar ni asignar |
-| Vendes con consultoría | Nadie agenda la siguiente llamada |
+| Hay preguntas repetidas y sensibles | Riesgo de improvisar precios o condiciones |
+| Alguien revisa y cierra | El agente deriva, no sustituye al comercial |
 
 Si contestas "sí" a dos o más, la conversación merece 15 minutos.
 
@@ -23,25 +25,28 @@ Si contestas "sí" a dos o más, la conversación merece 15 minutos.
 | Paso | Resultado observable |
 |---|---|
 | Responde | Contesta con información aprobada del negocio |
-| Cualifica | Hace preguntas para entender necesidad y contexto |
-| Deriva | Deja solicitudes de seguimiento en una bandeja para revisión humana |
+| Cualifica | Entiende necesidad, presupuesto, plazo y decisor |
+| Deriva | Deja el lead con contexto en una bandeja humana |
 
-No sustituye al equipo comercial ni cierra ventas por sí solo. Las integraciones con CRM o calendarios se definen y validan aparte.
+## Piloto de 30 días
 
-## Inversión
+Incluye 1 perfil, 1 canal web, hasta 50 pasajes de KB, hasta 3 iteraciones, guards estándar, bandeja manual, exportación CSV y reporte semanal. Se prueba con datos sintéticos y pilot gate en verde antes de datos reales.
 
-Hipótesis a validar con pilotos, no tarifa cerrada.
+## Inversión — hipótesis a validar
 
-| Concepto | Rango |
-|---|---|
-| Implantación | 3.500–7.500 € |
-| Suscripción | 500–1.500 €/mes |
-| Variable | 20–60 € por reunión cualificada, solo con atribución fiable |
+No es una tarifa cerrada. El alcance y la inversión final se confirman tras el diagnóstico y antes de empezar.
+
+| Concepto | Rango | Nota |
+|---|---|---|
+| Piloto 30 días | 1.000-1.500 EUR + 200-300 EUR/mes | Validación con alcance fijo |
+| Implantación completa | 3.500-7.500 EUR | Configuración sobre el stack real |
+| Suscripción completa | 500-1.500 EUR/mes | Según volumen y canales |
+| Variable | 20-60 EUR por reunión cualificada | Solo con atribución fiable |
 
 ## Alcance del MVP actual
 
 - **Incluido**: chat web, respuestas aprobadas, cualificación conversacional, derivación humana, bandeja manual y exportación CSV.
-- **No incluido**: WhatsApp, escritura automática en CRM, agenda automática o publicación con datos reales sin configurar y validar seguridad, privacidad y retención.
+- **No incluido**: WhatsApp, escritura automática en CRM, agenda automática, multicanal o publicación con datos reales sin configurar y validar seguridad, privacidad y retención.
 - **No se promete**: cierres, revenue, automatización de extremo a extremo ni plazos fijos.
 
 ## Siguiente paso
