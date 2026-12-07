@@ -2,8 +2,10 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from core.agent import ConversationEngine
 from core.config import Settings, get_settings
@@ -51,4 +53,8 @@ def create_app(profile: Profile, settings: Settings | None = None) -> FastAPI:
     app.include_router(leads.router)
     app.include_router(metrics.router)
     app.include_router(whatsapp.router)
+
+    static_dir = Path(__file__).parent / "static"
+    if static_dir.exists():
+        app.mount("/", StaticFiles(directory=static_dir, html=True), name="static")
     return app

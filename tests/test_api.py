@@ -109,3 +109,29 @@ async def test_metrics_requires_auth_and_reports(app: FastAPI) -> None:
     assert body["assistant_turns"] >= 1
     assert "cost_usd" in body
     assert "alerts" in body
+
+
+async def test_chat_public_demo_skips_auth(tmp_path, encryption_key: str) -> None:
+    app = create_app(
+        load_profile("demo"),
+        settings=Settings(
+            agent_public_demo=True,
+            agent_basic_auth_user=None,
+            agent_basic_auth_password=None,
+            database_url=f"sqlite+aiosqlite:///{(tmp_path / 'pub.db').as_posix()}",
+            agent_encryption_key=encryption_key,
+        ),
+    )
+    async with app.router.lifespan_context(app):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/chat", json={"session_id": "s", "message": "hola"})
+    assert response.status_code == 200
+    assert "reply" in response.json()
+
+
+async def test_serves_static_frontend(app: FastAPI) -> None:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "Demo privada" in response.text
