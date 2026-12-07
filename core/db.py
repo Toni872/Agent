@@ -2,8 +2,10 @@
 
 import json
 from collections.abc import AsyncIterator
+from typing import Any
 
 from sqlalchemy import text
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlmodel import SQLModel, select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -14,16 +16,46 @@ from core.models import DoNotContactRow, MessageRow, SessionStateRow
 from core.redaction import redact
 
 
+def normalize_database_url(url: str) -> tuple[str, dict[str, Any]]:
+    """Map a hosted Postgres URL to the asyncpg dialect.
+
+    Neon (and Heroku) hand out ``postgresql://.?sslmode=require``, which SQLAlchemy
+    would route to psycopg2. asyncpg does not understand ``sslmode`` or
+    ``channel_binding``, so those are dropped and SSL is enabled explicitly. Neon's
+    ``-pooler`` host runs PgBouncer in transaction mode, which forbids cached
+    prepared statements, so both caches are disabled.
+    """
+    if url.startswith("postgres://"):
+        url = "postgresql+asyncpg://" + url[len("postgres://") :]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+asyncpg://" + url[len("postgresql://") :]
+    if not url.startswith("postgresql+asyncpg://"):
+        return url, {}
+    parsed = make_url(url)
+    query = {
+        key: value
+        for key, value in parsed.query.items()
+        if key not in {"sslmode", "channel_binding", "ssl", "prepared_statement_cache_size"}
+    }
+    query["prepared_statement_cache_size"] = "0"
+    normalized = parsed.set(query=query).render_as_string(hide_password=False)
+    return normalized, {"ssl": True, "statement_cache_size": 0, "timeout": 10}
+
+
 def build_engine(settings: Settings) -> AsyncEngine:
     """Build an async SQLAlchemy engine from the configured database URL."""
-    return create_async_engine(settings.database_url, echo=False)
+    url, connect_args = normalize_database_url(settings.database_url)
+    return create_async_engine(url, echo=False, pool_pre_ping=True, connect_args=connect_args)
 
 
 async def create_schema(engine: AsyncEngine) -> None:
     """Create every table declared on ``SQLModel.metadata``."""
     async with engine.begin() as connection:
         await connection.run_sync(SQLModel.metadata.create_all)
-        await _ensure_message_columns(connection)
+        # The column backfill below is SQLite-only (PRAGMA + ALTER TABLE). Postgres
+        # creates the full schema through ``create_all`` and needs no migration.
+        if engine.dialect.name == "sqlite":
+            await _ensure_message_columns(connection)
 
 
 async def protect_persisted_contact_data(engine: AsyncEngine, cipher: StateCipher) -> None:

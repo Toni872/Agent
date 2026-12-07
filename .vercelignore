@@ -1,0 +1,17 @@
+web/
+data/
+agent.db
+agent.db-*
+tests/
+docs/
+odd/
+reports/
+.venv/
+.env
+node_modules/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.git/
+__pycache__/
+*.pyc

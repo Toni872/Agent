@@ -10,6 +10,7 @@ dependencies = [
     "pydantic-settings>=2.3",
     "sqlmodel>=0.0.21",
     "aiosqlite>=0.20",
+    "asyncpg>=0.29",
     "sqlalchemy[asyncio]>=2.0",
     "structlog>=24.1",
     "reportlab>=4.1",
