@@ -61,6 +61,7 @@ export async function POST(req: Request) {
 
   const payload = (await upstream.json().catch(() => null)) as {
     reply?: string;
+    links?: { label: string; url: string }[];
   } | null;
 
   if (!upstream.ok || !payload?.reply) {

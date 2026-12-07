@@ -1,24 +1,18 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Inter } from "next/font/google";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Lato } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const lato = Lato({
+  variable: "--font-lato",
   subsets: ["latin"],
-  axes: ["opsz"],
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  variable: "--font-ibm-plex-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "700", "900"],
 });
 
 export const metadata: Metadata = {
-  title: "Script9 Agent",
+  title: "Asistente de admisiones · Inspectium Oposiciones (demo privada)",
   description:
-    "Asistente de Script9 para explorar soluciones de automatización y mejorar procesos de negocio.",
+    "Demo privada de Script9 con información pública de Inspectium Oposiciones para probar el proceso de admisiones y cualificación.",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({
@@ -27,10 +21,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className="dark">
-      <body className={`${inter.variable} ${ibmPlexMono.variable} antialiased`}>
-        <TooltipProvider>{children}</TooltipProvider>
-      </body>
+    <html lang="es">
+      <body className={`${lato.variable} antialiased`}>{children}</body>
     </html>
   );
 }

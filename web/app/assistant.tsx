@@ -1,140 +1,236 @@
 "use client";
 
-import Image from "next/image";
-import {
-  AuiConfig,
-  AssistantRuntimeProvider,
-  Suggestions,
-  useLocalRuntime,
-  type ChatModelAdapter,
-} from "@assistant-ui/react";
-import { ShieldCheck } from "lucide-react";
-import { Thread } from "@/components/assistant-ui/elements/thread.aui";
-import script9Logo from "./icon.png";
+import { ArrowUpRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
-// One session id per page load; the backend is stateless per message, so this
-// only scopes the server-side conversation store.
+// One session id per page load; the backend scopes the server-side conversation store.
 const sessionId =
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : `web-${Date.now()}`;
 
-const adapter: ChatModelAdapter = {
-  async run({ messages, abortSignal }) {
-    const lastUser = [...messages].reverse().find((m) => m.role === "user");
-    const text =
-      lastUser?.content
-        .filter((p): p is { type: "text"; text: string } => p.type === "text")
-        .map((p) => p.text)
-        .join("") ?? "";
-
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: sessionId, message: text }),
-      signal: abortSignal,
-    });
-
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      throw new Error(detail || `Backend responded ${res.status}`);
-    }
-
-    const data = (await res.json()) as { reply: string };
-    return { content: [{ type: "text", text: data.reply }] };
-  },
+type ChatLink = { label: string; url: string };
+type Line = {
+  role: "user" | "agent" | "error";
+  text: string;
+  links?: ChatLink[];
 };
 
-const runtimeConfig = AuiConfig({
-  suggestions: Suggestions([
-    {
-      title: "Automatizar una tarea",
-      label: "Reducir trabajo manual",
-      prompt:
-        "Quiero automatizar una tarea repetitiva en mi empresa. Ayúdame a identificar un buen primer paso.",
-    },
-    {
-      title: "Mejorar el seguimiento",
-      label: "Captación y gestión de leads",
-      prompt:
-        "Quiero mejorar cómo captamos y hacemos seguimiento a nuestros leads. ¿Por dónde empiezo?",
-    },
-    {
-      title: "Conectar herramientas",
-      label: "Simplificar el trabajo diario",
-      prompt:
-        "Quiero conectar las herramientas que ya usamos para evitar tareas duplicadas.",
-    },
-    {
-      title: "Explorar una idea",
-      label: "Convertirla en una solución digital",
-      prompt:
-        "Tengo una idea para una solución digital y quiero explorar cómo podría hacerla realidad.",
-    },
-  ]),
-});
-
-const Header = () => (
-  <header className="relative z-10 border-b border-white/[0.08] bg-slate-950/75 backdrop-blur-2xl">
-    <div className="mx-auto flex h-[88px] max-w-7xl items-center justify-between px-4 sm:px-8">
-      <div className="flex items-center gap-3">
-        <div className="group relative">
-          <div className="absolute -inset-1 rounded-[1.4rem] bg-emerald-400/20 opacity-0 blur-lg transition-opacity group-hover:opacity-100 motion-reduce:transition-none" />
-          <Image
-            src={script9Logo}
-            alt="Script9 — Automatización B2B"
-            priority
-            className="relative size-16 rounded-[1.2rem] border border-white/10 object-cover shadow-[0_8px_24px_rgba(0,0,0,0.28)] transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none"
-          />
-        </div>
-        <div className="leading-tight">
-          <p className="text-base font-semibold tracking-tight text-white sm:text-lg">
-            Script9 <span className="text-emerald-300">Agent</span>
-          </p>
-          <p className="mt-1 text-xs text-zinc-400">
-            Asistente de automatización B2B
-          </p>
-        </div>
-      </div>
-      <div className="hidden items-center gap-3 text-xs text-zinc-300 sm:flex">
-        <span className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-2 transition-colors hover:border-emerald-400/20 hover:bg-emerald-400/[0.05]">
-          <ShieldCheck
-            className="size-3.5 text-emerald-400"
-            aria-hidden="true"
-          />
-          Respuestas aprobadas
-        </span>
-        <span className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-2 transition-colors hover:border-emerald-400/20 hover:bg-emerald-400/[0.05]">
-          <span className="relative flex size-2">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400/60 motion-reduce:animate-none" />
-            <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
-          </span>
-          Demo en vivo
-        </span>
-      </div>
-    </div>
-  </header>
-);
+const PROMPTS = [
+  "¿Qué cursos tenéis?",
+  "¿Es online o presencial?",
+  "Quiero que me llame una persona",
+];
 
 export const Assistant = () => {
-  const runtime = useLocalRuntime(adapter);
+  const [lines, setLines] = useState<Line[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const endRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [lines, busy]);
+
+  async function send(text: string) {
+    const message = text.trim();
+    if (!message || busy) return;
+    setInput("");
+    setLines((l) => [...l, { role: "user", text: message }]);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId, message }),
+      });
+      if (!res.ok) {
+        const detail = await res.text().catch(() => "");
+        throw new Error(detail || `Backend respondió ${res.status}`);
+      }
+      const data = (await res.json()) as { reply: string; links?: ChatLink[] };
+      setLines((l) => [
+        ...l,
+        { role: "agent", text: data.reply, links: data.links },
+      ]);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Error desconocido";
+      setLines((l) => [...l, { role: "error", text: msg }]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <AssistantRuntimeProvider runtime={runtime} config={runtimeConfig}>
-      <div className="relative isolate flex h-dvh flex-col overflow-hidden bg-[#05080b] text-zinc-100">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden"
-        >
-          <div className="absolute -top-56 left-1/2 h-[34rem] w-[56rem] -translate-x-1/2 rounded-full bg-emerald-500/[0.08] blur-[120px]" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(16,185,129,0.06),transparent_58%)]" />
-        </div>
-        <Header />
-        <main className="relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-2 sm:px-5">
-          <div className="min-h-0 flex-1 overflow-hidden">
-            <Thread />
+    <div className="min-h-dvh bg-[#f2f5f9] px-3 py-4 sm:px-6 sm:py-8">
+      <div className="mx-auto flex min-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#dfe4ea] bg-white shadow-[0_18px_50px_-24px_rgba(0,33,77,0.35)] sm:min-h-[calc(100dvh-4rem)]">
+        <header className="bg-[#00214d] px-5 py-4 text-white sm:px-6">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-[15px] font-black tracking-[0.22em]">
+                INSPECTIUM
+              </p>
+              <p className="mt-0.5 text-[10px] font-bold tracking-[0.34em] text-[#a9b8cf]">
+                OPOSICIONES
+              </p>
+            </div>
+            <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/90">
+              Demo privada · Script9
+            </span>
           </div>
+        </header>
+
+        <div className="border-b border-[#e3e8ef] bg-white px-5 py-4 sm:px-6">
+          <div className="flex items-start gap-3">
+            <span
+              className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-[#eef2f8] text-[11px] font-black tracking-wider text-[#00214d]"
+              aria-hidden="true"
+            >
+              IN
+            </span>
+            <div>
+              <h1 className="text-[15px] font-bold text-[#00214d]">
+                Asistente de admisiones
+              </h1>
+              <p className="mt-1 text-[13px] leading-5 text-[#5a6675]">
+                Pregúntame por cursos, modalidad, horarios o matrícula. Si lo
+                necesitas, te derivo a una persona del equipo.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <main
+          className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[#f7f9fc] px-4 py-5 sm:px-6"
+          aria-live="polite"
+        >
+          {lines.length === 0 && !busy && (
+            <div className="rounded-xl border border-[#e3e8ef] bg-white px-4 py-5">
+              <p className="text-[15px] leading-6 text-[#22303f]">
+                Hola. Soy el asistente de admisiones de Inspectium Oposiciones.
+                ¿Sobre qué quieres información?
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {PROMPTS.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => void send(p)}
+                    className="rounded-full border border-[#c7d0dc] bg-white px-3.5 py-1.5 text-[13px] font-medium text-[#00214d] transition-colors hover:border-[#00214d] hover:bg-[#eef2f8]"
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {lines.map((line, i) => {
+            if (line.role === "user") {
+              return (
+                <div key={i} className="flex justify-end">
+                  <p className="max-w-[85%] rounded-2xl rounded-br-md bg-[#00214d] px-4 py-2.5 text-[15px] leading-6 break-words whitespace-pre-wrap text-white">
+                    {line.text}
+                  </p>
+                </div>
+              );
+            }
+            if (line.role === "agent") {
+              return (
+                <div key={i} className="flex justify-start">
+                  <div className="max-w-[85%]">
+                    <p className="rounded-2xl rounded-bl-md border border-[#e3e8ef] bg-white px-4 py-2.5 text-[15px] leading-6 break-words whitespace-pre-wrap text-[#22303f] shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+                      {line.text}
+                    </p>
+                    {line.links && line.links.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {line.links.map((link) => (
+                          <a
+                            key={link.url}
+                            href={link.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#c7d0dc] bg-white px-3 py-1.5 text-[13px] font-semibold text-[#00214d] transition-colors hover:border-[#00214d] hover:bg-[#eef2f8]"
+                          >
+                            {link.label}
+                            <ArrowUpRight
+                              className="size-3.5"
+                              aria-hidden="true"
+                            />
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <div key={i} className="flex justify-start">
+                <p
+                  className="max-w-[85%] rounded-xl border border-[#f0c9c9] bg-[#fdf1f1] px-4 py-2.5 text-[13px] leading-5 text-[#8f1414]"
+                  role="alert"
+                >
+                  No se pudo completar la respuesta: {line.text}
+                </p>
+              </div>
+            );
+          })}
+
+          {busy && (
+            <div className="flex justify-start">
+              <div
+                className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-[#e3e8ef] bg-white px-4 py-3"
+                aria-label="El asistente está escribiendo"
+              >
+                <span className="size-1.5 animate-bounce rounded-full bg-[#7a8695] [animation-delay:-0.24s]" />
+                <span className="size-1.5 animate-bounce rounded-full bg-[#7a8695] [animation-delay:-0.12s]" />
+                <span className="size-1.5 animate-bounce rounded-full bg-[#7a8695]" />
+              </div>
+            </div>
+          )}
+          <div ref={endRef} />
         </main>
+
+        <form
+          className="border-t border-[#e3e8ef] bg-white px-4 py-4 sm:px-6"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send(input);
+          }}
+        >
+          <label htmlFor="chat-input" className="sr-only">
+            Escribe tu mensaje
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              id="chat-input"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Escribe tu pregunta…"
+              className="min-w-0 flex-1 rounded-xl border border-[#c7d0dc] bg-white px-4 py-3 text-[15px] text-[#1c2733] transition-colors outline-none placeholder:text-[#8c97a5] focus:border-[#00214d] focus:ring-2 focus:ring-[#00214d]/15"
+              autoComplete="off"
+              disabled={busy}
+            />
+            <button
+              type="submit"
+              disabled={busy || !input.trim()}
+              className="rounded-xl bg-[#00214d] px-5 py-3 text-[14px] font-bold text-white transition-colors hover:bg-[#00337a] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Enviar
+            </button>
+          </div>
+          <p className="mt-3 text-[12px] leading-5 text-[#7a8695]">
+            Usa contenido aprobado y no inventa datos. Si hace falta, deriva a
+            una persona.
+          </p>
+        </form>
       </div>
-    </AssistantRuntimeProvider>
+
+      <p className="mx-auto mt-3 max-w-3xl text-center text-[11px] leading-5 text-[#7a8695]">
+        Demo privada preparada por Script9 con información pública de Inspectium
+        Oposiciones. No es el asistente oficial.
+      </p>
+    </div>
   );
 };
