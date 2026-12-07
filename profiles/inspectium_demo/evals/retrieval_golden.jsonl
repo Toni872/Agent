@@ -1,0 +1,8 @@
+{"query":"¿Qué cursos tenéis?","expected_id":"DAT-01","tipo":"dato_cliente"}
+{"query":"¿Es online o presencial?","expected_id":"DAT-02","tipo":"dato_cliente"}
+{"query":"¿Qué horario tiene el curso de inglés?","expected_id":"DAT-03","tipo":"dato_cliente"}
+{"query":"¿Cómo me matriculo?","expected_id":"DAT-04","tipo":"dato_cliente"}
+{"query":"¿Quedan plazas?","expected_id":"DAT-05","tipo":"dato_cliente"}
+{"query":"¿Qué requisitos necesito?","expected_id":"DAT-06","tipo":"dato_cliente"}
+{"query":"¿Quiénes son los preparadores?","expected_id":"DAT-07","tipo":"dato_cliente"}
+{"query":"¿Es el asistente oficial de Inspectium?","expected_id":"DAT-08","tipo":"dato_cliente"}

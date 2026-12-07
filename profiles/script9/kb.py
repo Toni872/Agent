@@ -11,15 +11,15 @@ SCRIPT9_PASSAGES: tuple[KbPassage, ...] = (
         vigencia="2026-11-30",
         contexto="Descripción general de Script9.",
         text=(
-            "Script9 ayuda a pymes B2B a responder y cualificar consultas web. En el MVP, "
+            "Script9 ayuda a academias a responder y cualificar consultas web de admisión. En el MVP, "
             "las solicitudes de seguimiento humano quedan en una bandeja; no hay CRM ni WhatsApp conectados."
         ),
         answer=(
-            "Script9 ayuda a pymes B2B a responder consultas y cualificar oportunidades que llegan por su web. "
-            "En esta versión, las solicitudes de seguimiento humano quedan en una bandeja para que el equipo "
-            "las revise. No hay conexión automática con CRM ni canal WhatsApp activo."
+            "Script9 ayuda a academias y centros de formación a responder consultas de admisión y cualificar "
+            "oportunidades que llegan por su web. En esta versión, las solicitudes de seguimiento humano quedan "
+            "en una bandeja para que el equipo las revise. No hay conexión automática con CRM ni canal WhatsApp activo."
         ),
-        keywords=("script9", "agente comercial", "pymes", "b2b", "web"),
+        keywords=("script9", "agente comercial", "academias", "admision", "web"),
         terms=("que es script9", "que hace script9", "agente comercial 360"),
         example_queries=("¿Qué es Script9?", "¿Qué hacéis?"),
         source="propia",
