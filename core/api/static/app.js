@@ -87,7 +87,7 @@ function renderWelcome() {
   const text = element(
     "p",
     "",
-    "Hola. Soy el agente comercial de Script9 y, para que lo sepas desde el principio, soy una IA. Ayudo a pymes B2B a responder consultas y organizar oportunidades que llegan por su web. ¿Qué te trae por aquí?"
+    "Hola. Soy el agente comercial de Script9 y, para que lo sepas desde el principio, soy una IA. Ayudo a academias a responder consultas de admisión y organizar oportunidades que llegan por su web. ¿Qué te trae por aquí?"
   );
   const chips = element("div", "chips");
   PROMPTS.forEach((prompt) => {

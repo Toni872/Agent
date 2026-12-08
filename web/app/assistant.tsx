@@ -17,8 +17,8 @@ type Line = {
 };
 
 const PROMPTS = [
-  "¿Qué cursos tenéis?",
-  "¿Es online o presencial?",
+  "¿Qué hace Script9?",
+  "¿Cómo funciona el agente?",
   "Quiero que me llame una persona",
 ];
 
@@ -62,53 +62,56 @@ export const Assistant = () => {
   }
 
   return (
-    <div className="min-h-dvh bg-[#f2f5f9] px-3 py-4 sm:px-6 sm:py-8">
-      <div className="mx-auto flex min-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#dfe4ea] bg-white shadow-[0_18px_50px_-24px_rgba(0,33,77,0.35)] sm:min-h-[calc(100dvh-4rem)]">
-        <header className="bg-[#00214d] px-5 py-4 text-white sm:px-6">
+    <div className="min-h-dvh bg-[#0b1120] px-3 py-4 sm:px-6 sm:py-8">
+      <div className="mx-auto flex min-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#1f2937] bg-[#111827] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.6)] sm:min-h-[calc(100dvh-4rem)]">
+        <header className="bg-gradient-to-br from-[#003d82] to-[#0056b3] px-5 py-4 text-white sm:px-6">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-[15px] font-black tracking-[0.22em]">
-                INSPECTIUM
+              <p className="text-[18px] font-extrabold tracking-[0.02em]">
+                Script<span className="text-[#10b981]">9</span>
               </p>
-              <p className="mt-0.5 text-[10px] font-bold tracking-[0.34em] text-[#a9b8cf]">
-                OPOSICIONES
+              <p className="mt-0.5 text-[11px] font-semibold tracking-[0.08em] text-[#a7c4ff]">
+                AGENTE COMERCIAL 360
               </p>
             </div>
             <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/90">
-              Demo privada · Script9
+              Demo privada
             </span>
           </div>
         </header>
 
-        <div className="border-b border-[#e3e8ef] bg-white px-5 py-4 sm:px-6">
+        <div className="border-b border-[#1e293b] px-5 py-4 sm:px-6">
           <div className="flex items-start gap-3">
             <span
-              className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-[#eef2f8] text-[11px] font-black tracking-wider text-[#00214d]"
+              className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[11px] font-extrabold tracking-wider text-emerald-400"
               aria-hidden="true"
             >
-              IN
+              S9
             </span>
             <div>
-              <h1 className="text-[15px] font-bold text-[#00214d]">
-                Asistente de admisiones
+              <h1 className="text-[15px] font-bold text-white">
+                Agente comercial
               </h1>
-              <p className="mt-1 text-[13px] leading-5 text-[#5a6675]">
-                Pregúntame por cursos, modalidad, horarios o matrícula. Si lo
-                necesitas, te derivo a una persona del equipo.
+              <p className="mt-1 text-[13px] leading-5 text-[#94a3b8]">
+                Pregúntame sobre Script9: qué hacemos, cómo funciona el agente
+                comercial y si encaja en tu caso. Si lo necesitas, te derivo a
+                una persona del equipo.
               </p>
             </div>
           </div>
         </div>
 
         <main
-          className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[#f7f9fc] px-4 py-5 sm:px-6"
+          className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[#0b1120] px-4 py-5 sm:px-6"
           aria-live="polite"
         >
           {lines.length === 0 && !busy && (
-            <div className="rounded-xl border border-[#e3e8ef] bg-white px-4 py-5">
-              <p className="text-[15px] leading-6 text-[#22303f]">
-                Hola. Soy el asistente de admisiones de Inspectium Oposiciones.
-                ¿Sobre qué quieres información?
+            <div className="rounded-xl border border-[#1e293b] bg-[rgba(30,41,59,0.5)] px-4 py-5">
+              <p className="text-[15px] leading-6 text-[#e2e8f0]">
+                Hola. Soy el agente comercial de Script9 y, para que lo sepas
+                desde el principio, soy una IA. Ayudo a academias a responder
+                consultas de admisión y organizar oportunidades que llegan por
+                su web. ¿Qué te trae por aquí?
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {PROMPTS.map((p) => (
@@ -116,7 +119,7 @@ export const Assistant = () => {
                     key={p}
                     type="button"
                     onClick={() => void send(p)}
-                    className="rounded-full border border-[#c7d0dc] bg-white px-3.5 py-1.5 text-[13px] font-medium text-[#00214d] transition-colors hover:border-[#00214d] hover:bg-[#eef2f8]"
+                    className="rounded-full border border-[#334155] bg-[#111827] px-3.5 py-1.5 text-[13px] font-medium text-emerald-400 transition-colors hover:border-emerald-500 hover:bg-emerald-500/10"
                   >
                     {p}
                   </button>
@@ -129,7 +132,7 @@ export const Assistant = () => {
             if (line.role === "user") {
               return (
                 <div key={i} className="flex justify-end">
-                  <p className="max-w-[85%] rounded-2xl rounded-br-md bg-[#00214d] px-4 py-2.5 text-[15px] leading-6 break-words whitespace-pre-wrap text-white">
+                  <p className="max-w-[85%] rounded-2xl rounded-br-md bg-[#003d82] px-4 py-2.5 text-[15px] leading-6 break-words whitespace-pre-wrap text-white">
                     {line.text}
                   </p>
                 </div>
@@ -139,7 +142,7 @@ export const Assistant = () => {
               return (
                 <div key={i} className="flex justify-start">
                   <div className="max-w-[85%]">
-                    <p className="rounded-2xl rounded-bl-md border border-[#e3e8ef] bg-white px-4 py-2.5 text-[15px] leading-6 break-words whitespace-pre-wrap text-[#22303f] shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+                    <p className="rounded-2xl rounded-bl-md border border-[#1e293b] bg-[rgba(30,41,59,0.5)] px-4 py-2.5 text-[15px] leading-6 break-words whitespace-pre-wrap text-[#e2e8f0] shadow-[0_1px_2px_rgba(0,0,0,0.3)]">
                       {line.text}
                     </p>
                     {line.links && line.links.length > 0 && (
@@ -150,7 +153,7 @@ export const Assistant = () => {
                             href={link.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[#c7d0dc] bg-white px-3 py-1.5 text-[13px] font-semibold text-[#00214d] transition-colors hover:border-[#00214d] hover:bg-[#eef2f8]"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#334155] bg-[#111827] px-3 py-1.5 text-[13px] font-semibold text-emerald-400 transition-colors hover:border-emerald-500 hover:bg-emerald-500/10"
                           >
                             {link.label}
                             <ArrowUpRight
@@ -168,7 +171,7 @@ export const Assistant = () => {
             return (
               <div key={i} className="flex justify-start">
                 <p
-                  className="max-w-[85%] rounded-xl border border-[#f0c9c9] bg-[#fdf1f1] px-4 py-2.5 text-[13px] leading-5 text-[#8f1414]"
+                  className="max-w-[85%] rounded-xl border border-red-500/30 bg-red-900/25 px-4 py-2.5 text-[13px] leading-5 text-red-300"
                   role="alert"
                 >
                   No se pudo completar la respuesta: {line.text}
@@ -180,12 +183,12 @@ export const Assistant = () => {
           {busy && (
             <div className="flex justify-start">
               <div
-                className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-[#e3e8ef] bg-white px-4 py-3"
+                className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-[#1e293b] bg-[rgba(30,41,59,0.5)] px-4 py-3"
                 aria-label="El asistente está escribiendo"
               >
-                <span className="size-1.5 animate-bounce rounded-full bg-[#7a8695] [animation-delay:-0.24s]" />
-                <span className="size-1.5 animate-bounce rounded-full bg-[#7a8695] [animation-delay:-0.12s]" />
-                <span className="size-1.5 animate-bounce rounded-full bg-[#7a8695]" />
+                <span className="size-1.5 animate-bounce rounded-full bg-[#64748b] [animation-delay:-0.24s]" />
+                <span className="size-1.5 animate-bounce rounded-full bg-[#64748b] [animation-delay:-0.12s]" />
+                <span className="size-1.5 animate-bounce rounded-full bg-[#64748b]" />
               </div>
             </div>
           )}
@@ -193,7 +196,7 @@ export const Assistant = () => {
         </main>
 
         <form
-          className="border-t border-[#e3e8ef] bg-white px-4 py-4 sm:px-6"
+          className="border-t border-[#1e293b] bg-[#111827] px-4 py-4 sm:px-6"
           onSubmit={(e) => {
             e.preventDefault();
             void send(input);
@@ -208,28 +211,28 @@ export const Assistant = () => {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Escribe tu pregunta…"
-              className="min-w-0 flex-1 rounded-xl border border-[#c7d0dc] bg-white px-4 py-3 text-[15px] text-[#1c2733] transition-colors outline-none placeholder:text-[#8c97a5] focus:border-[#00214d] focus:ring-2 focus:ring-[#00214d]/15"
+              className="min-w-0 flex-1 rounded-xl border border-[#334155] bg-[#0b1120] px-4 py-3 text-[15px] text-[#e2e8f0] transition-colors outline-none placeholder:text-[#64748b] focus:border-[#003d82] focus:ring-2 focus:ring-[#003d82]/35"
               autoComplete="off"
               disabled={busy}
             />
             <button
               type="submit"
               disabled={busy || !input.trim()}
-              className="rounded-xl bg-[#00214d] px-5 py-3 text-[14px] font-bold text-white transition-colors hover:bg-[#00337a] disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-xl bg-[#003d82] px-5 py-3 text-[14px] font-bold text-white transition-colors hover:bg-[#0069ff] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Enviar
             </button>
           </div>
-          <p className="mt-3 text-[12px] leading-5 text-[#7a8695]">
+          <p className="mt-3 text-[12px] leading-5 text-[#64748b]">
             Usa contenido aprobado y no inventa datos. Si hace falta, deriva a
             una persona.
           </p>
         </form>
       </div>
 
-      <p className="mx-auto mt-3 max-w-3xl text-center text-[11px] leading-5 text-[#7a8695]">
-        Demo privada preparada por Script9 con información pública de Inspectium
-        Oposiciones. No es el asistente oficial.
+      <p className="mx-auto mt-3 max-w-3xl text-center text-[11px] leading-5 text-[#64748b]">
+        Demo privada preparada por Script9. Soy una IA y no sustituyo a una
+        persona del equipo.
       </p>
     </div>
   );
