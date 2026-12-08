@@ -40,3 +40,4 @@ profiles/script9/knowledge/history.jsonl
 
 # Editor
 .vscode/
+.vercel

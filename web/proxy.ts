@@ -30,6 +30,15 @@ function isAuthorized(request: NextRequest): boolean {
 }
 
 export function proxy(request: NextRequest) {
+  // Local/dev convenience: this Next.js app is a local-only operator tool and is
+  // excluded from the deployed artifact (.vercelignore excludes web/). Skip the
+  // Basic Auth prompt outside production builds; a production build still enforces it.
+  if (process.env.NODE_ENV !== "production") {
+    const response = NextResponse.next();
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
+
   if (
     !process.env.AGENT_BASIC_AUTH_USER ||
     !process.env.AGENT_BASIC_AUTH_PASSWORD

@@ -8,6 +8,7 @@ services:
     environment:
       DATABASE_URL: sqlite+aiosqlite:///./data/agent.db
       AGENT_PROFILE: ${AGENT_PROFILE:-demo}
+      AGENT_PUBLIC_DEMO: ${AGENT_PUBLIC_DEMO:-false}
       AGENT_BASIC_AUTH_USER: ${AGENT_BASIC_AUTH_USER:-demo}
       AGENT_BASIC_AUTH_PASSWORD: ${AGENT_BASIC_AUTH_PASSWORD:-demo}
       AGENT_ENCRYPTION_KEY: ${AGENT_ENCRYPTION_KEY:-}

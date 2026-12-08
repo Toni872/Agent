@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Agente comercial · Script9 (demo)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page">
+      <div class="card">
+        <header class="brand">
+          <div>
+            <p class="brand-name">Script<span class="brand-accent">9</span></p>
+            <p class="brand-sub">Agente comercial 360</p>
+          </div>
+          <span class="badge">Demo privada</span>
+        </header>
+
+        <div class="assistant-head">
+          <span class="avatar" aria-hidden="true">S9</span>
+          <div>
+            <h1 class="assistant-title">Agente comercial</h1>
+            <p class="assistant-sub">
+              Pregúntame sobre Script9: qué hacemos, cómo funciona el agente
+              comercial y si encaja en tu caso. Si lo necesitas, te derivo a
+              una persona del equipo.
+            </p>
+          </div>
+        </div>
+
+        <main class="chat" id="chat" aria-live="polite"></main>
+
+        <form class="composer" id="form">
+          <label class="sr-only" for="input">Escribe tu mensaje</label>
+          <div class="composer-row">
+            <input
+              id="input"
+              autocomplete="off"
+              placeholder="Escribe tu pregunta…"
+              disabled
+            />
+            <button type="submit" id="send" disabled>Enviar</button>
+          </div>
+          <p class="composer-note">
+            Usa contenido aprobado y no inventa datos. Si hace falta, deriva a
+            una persona.
+          </p>
+        </form>
+      </div>
+
+      <p class="footer">
+        Demo privada preparada por Script9. Soy una IA y no sustituyo a una
+        persona del equipo.
+      </p>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

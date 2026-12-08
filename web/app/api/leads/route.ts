@@ -14,25 +14,35 @@ export async function GET(req: Request) {
   }
 
   const backendUrl = process.env.AGENT_BACKEND_URL;
-  const authorization = req.headers.get("authorization");
   if (!backendUrl) {
     return NextResponse.json(
       { error: "Backend is not configured." },
       { status: 503, headers: { "Cache-Control": "private, no-store" } },
     );
   }
+
+  let authorization = req.headers.get("authorization");
   if (!authorization) {
-    return NextResponse.json(
-      { error: "Authentication required." },
-      {
-        status: 401,
-        headers: {
-          "WWW-Authenticate":
-            'Basic realm="Script9 Agent Leads", charset="UTF-8"',
-          "Cache-Control": "private, no-store",
+    const user = process.env.AGENT_BASIC_AUTH_USER;
+    const password = process.env.AGENT_BASIC_AUTH_PASSWORD;
+    // Local/dev convenience: the dev proxy issues no Basic Auth challenge, so
+    // synthesize the operator credentials from the environment. A production
+    // build keeps enforcing inbound authentication.
+    if (process.env.NODE_ENV !== "production" && user && password) {
+      authorization = `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}`;
+    } else {
+      return NextResponse.json(
+        { error: "Authentication required." },
+        {
+          status: 401,
+          headers: {
+            "WWW-Authenticate":
+              'Basic realm="Script9 Agent Leads", charset="UTF-8"',
+            "Cache-Control": "private, no-store",
+          },
         },
-      },
-    );
+      );
+    }
   }
 
   let upstream: Response;

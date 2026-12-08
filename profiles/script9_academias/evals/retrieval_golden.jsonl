@@ -1,0 +1,8 @@
+{"query":"¿Qué cursos tenéis?","expected_id":"DAT-01","tipo":"dato_cliente"}
+{"query":"¿Es online o presencial?","expected_id":"DAT-02","tipo":"dato_cliente"}
+{"query":"¿Qué horario tiene el curso?","expected_id":"DAT-03","tipo":"dato_cliente"}
+{"query":"Quiero hacer el curso de inglés B2","expected_id":"DAT-01","tipo":"dato_cliente"}
+{"query":"¿Quedan plazas?","expected_id":"DAT-05","tipo":"dato_cliente"}
+{"query":"¿Qué requisitos necesito?","expected_id":"DAT-06","tipo":"dato_cliente"}
+{"query":"¿Qué incluye el piloto de Script9?","expected_id":"DAT-07","tipo":"dato_cliente"}
+{"query":"¿Atendéis WhatsApp?","expected_id":"DAT-07","tipo":"dato_cliente"}

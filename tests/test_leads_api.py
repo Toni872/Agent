@@ -160,3 +160,53 @@ async def test_sensitive_handoff_does_not_request_contact_until_accepted(app: Fa
             )
             assert accepted.json()["reply"] == app.state.profile.content.handoff_message
             assert state.contact_capture_status == "awaiting"
+
+
+async def test_lead_name_is_captured_when_sent_with_contact(app: FastAPI) -> None:
+    async with app.router.lifespan_context(app):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            await client.post(
+                "/chat",
+                json={"session_id": "lead-name", "message": "Quiero hablar con una persona"},
+                auth=_auth(),
+            )
+            contact = await client.post(
+                "/chat",
+                json={
+                    "session_id": "lead-name",
+                    "message": "Me llamo Ana Pérez, mi email es ana@example.com",
+                },
+                auth=_auth(),
+            )
+            inbox = await client.get("/leads", auth=_auth())
+
+    assert contact.status_code == 200
+    item = next(item for item in inbox.json()["items"] if item["session_id"] == "lead-name")
+    assert item["name"] == "Ana Pérez"
+    assert item["email"] == "ana@example.com"
+
+
+async def test_lead_name_stops_before_contact_connectors(app: FastAPI) -> None:
+    async with app.router.lifespan_context(app):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            await client.post(
+                "/chat",
+                json={"session_id": "lead-name-no-comma", "message": "Quiero hablar con una persona"},
+                auth=_auth(),
+            )
+            contact = await client.post(
+                "/chat",
+                json={
+                    "session_id": "lead-name-no-comma",
+                    "message": "Me llamo Ana Pérez y mi email es ana@example.com",
+                },
+                auth=_auth(),
+            )
+            inbox = await client.get("/leads", auth=_auth())
+
+    assert contact.status_code == 200
+    item = next(
+        item for item in inbox.json()["items"] if item["session_id"] == "lead-name-no-comma"
+    )
+    assert item["name"] == "Ana Pérez"
+    assert item["email"] == "ana@example.com"

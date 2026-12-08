@@ -39,3 +39,19 @@ async def require_operator(
             headers={"WWW-Authenticate": "Basic"},
         )
     return credentials.username
+
+
+async def require_operator_or_public_demo(
+    request: Request,
+    credentials: Annotated[HTTPBasicCredentials | None, Depends(_security)],
+) -> str:
+    """Allow chat access on a public demo, otherwise require operator auth.
+
+    ``agent_public_demo`` is an explicit, opt-in switch used only for the
+    demo surface (the static frontend talks to the same origin and cannot hide
+    credentials). Every other route keeps ``require_operator``.
+    """
+    settings: Settings = request.app.state.settings
+    if settings.agent_public_demo:
+        return "public"
+    return await require_operator(request, credentials)

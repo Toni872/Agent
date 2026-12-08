@@ -1,7 +1,7 @@
 """Approved copy for the Script9 profile.
 
-All copy is in Spain Spanish (tuteo), no voseo. Script9 = el agente comercial
-360 para pymes B2B. This profile describes the current web-chat MVP, not planned
+All copy is in Spain Spanish (tuteo), no voseo. Script9 = el agente de admisiones
+para academias. This profile describes the current web-chat MVP, not planned
 CRM or WhatsApp integrations.
 """
 
@@ -9,15 +9,16 @@ from core.profile import ApprovedContent
 
 SCRIPT9_CONTENT = ApprovedContent(
     product_name="Script9",
-    formation_name="Script9 — Agente Comercial 360 para pymes B2B",
+    formation_name="Script9 — Agente de admisiones para academias",
     agent_role="el agente comercial de Script9",
     company_presentation=(
-        "Script9 ayuda a pymes B2B a responder consultas y cualificar oportunidades que llegan por su web. "
-        "En esta versión, las solicitudes de seguimiento humano quedan en una bandeja para que el equipo "
-        "las revise. No hay conexión automática con CRM ni canal WhatsApp activo."
+        "Script9 ayuda a academias y centros de formación a responder consultas de admisión y "
+        "cualificar oportunidades que llegan por su web. En esta versión, las solicitudes de seguimiento "
+        "humano quedan en una bandeja para que el equipo las revise. No hay conexión automática con CRM "
+        "ni canal WhatsApp activo."
     ),
     general_description=(
-        "Responde consultas por web, ayuda a cualificar oportunidades y organiza las solicitudes "
+        "Responde consultas de admisión por web, ayuda a cualificar oportunidades y organiza las solicitudes "
         "de seguimiento humano para que el equipo continúe la conversación."
     ),
     methodology=(
@@ -31,12 +32,12 @@ SCRIPT9_CONTENT = ApprovedContent(
     ),
     greeting=(
         "¡Hola! 😊 Soy el agente comercial de Script9 y, para que lo sepas desde el principio, soy una IA. "
-        "Ayudo a pymes B2B a responder consultas y organizar oportunidades que llegan por su web. "
+        "Ayudo a academias a responder consultas de admisión y organizar oportunidades que llegan por su web. "
         "¿Qué te trae por aquí?"
     ),
     initial_message=(
         "¡Hola! 😊 Soy el agente comercial de Script9 y, para que lo sepas desde el principio, soy una IA. "
-        "Ayudo a pymes B2B a responder consultas y organizar oportunidades que llegan por su web. "
+        "Ayudo a academias a responder consultas de admisión y organizar oportunidades que llegan por su web. "
         "¿Qué te trae por aquí?"
     ),
     fallback=(
@@ -61,9 +62,9 @@ SCRIPT9_CONTENT = ApprovedContent(
         "o te pongo en contacto con alguien del equipo?"
     ),
     catalogue_answer=(
-        "En la versión actual, el agente conversa por web con información aprobada, ayuda a cualificar "
-        "las consultas y deja las solicitudes de seguimiento humano en una bandeja. No conecta con un CRM "
-        "ni agenda reuniones automáticamente. Las integraciones se definen para cada proyecto. "
+        "En la versión actual, el agente conversa por web en la página de la academia con información aprobada, "
+        "ayuda a cualificar las consultas y deja las solicitudes de seguimiento humano en una bandeja. "
+        "No conecta con un CRM ni agenda reuniones automáticamente. Las integraciones se definen para cada proyecto. "
         "Script9 también desarrolla automatizaciones y herramientas de datos a medida."
     ),
     stop_reply=(

@@ -14,7 +14,7 @@ from typing import Any
 from core.config import Settings, get_settings
 from core.contact import extract_contact_details, extract_contact_keys
 from core.llm import LLMClient, NoopLLM
-from core.profile import Profile
+from core.profile import Profile, ProfileLink
 from core.redaction import redact
 from core.retrieval import (
     RAG_TOP_K,
@@ -126,6 +126,42 @@ _NAME_RE = re.compile(
     r"\b(?:me llamo|soy|mi nombre es)\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+(?:\s+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+){0,3})",
     re.IGNORECASE,
 )
+# Tokens that belong to the next sentence ("y mi email…") rather than the name.
+_NAME_TRAILING_CONNECTORS = frozenset(
+    {
+        "y",
+        "e",
+        "mi",
+        "mis",
+        "el",
+        "la",
+        "los",
+        "las",
+        "correo",
+        "email",
+        "e-mail",
+        "telefono",
+        "teléfono",
+        "movil",
+        "móvil",
+        "numero",
+        "número",
+        "es",
+        "tambien",
+        "también",
+    }
+)
+
+
+def _extract_name(message: str) -> str | None:
+    """Return the lead's name without trailing contact connectors."""
+    match = _NAME_RE.search(message)
+    if match is None:
+        return None
+    parts = match.group(1).split()
+    while parts and parts[-1].lower() in _NAME_TRAILING_CONNECTORS:
+        parts.pop()
+    return " ".join(parts) or None
 _CONTACT_DECLINE = re.compile(
     r"^(?:no(?:[, ]+gracias)?|mejor no|paso|prefiero no(?:\s+(?:compartir(?:lo|la)?|"
     r"dejar(?:lo|la)?|dar(?:lo|la)?))?|no quiero (?:compartir|dejar|dar)(?:lo|la)?)(?:[.! ]*)$",
@@ -200,6 +236,7 @@ class AgentReply:
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: float = 0.0
+    links: tuple[ProfileLink, ...] = field(default_factory=tuple)
 
 
 class ConversationEngine:
@@ -308,6 +345,7 @@ class ConversationEngine:
                 guard=guard_name,
                 doubt_registered=register_doubt,
                 intent="conversation",
+                links=self._links_for("contact") if guard_name in {"price", "financing", "curriculum"} else (),
             )
 
         return await self._converse(session_id, message, folded, state)
@@ -317,13 +355,13 @@ class ConversationEngine:
         contact_flow_enabled = bool(content.contact_received_reply and content.contact_declined_reply)
         if not contact_flow_enabled:
             if state.lead.name is None:
-                m = _NAME_RE.search(message)
-                if m:
-                    state.lead.name = " ".join(m.group(1).split())
+                state.lead.name = _extract_name(message) or state.lead.name
             reply = content.handoff_message
         elif state.contact_capture_status == "awaiting":
             details = extract_contact_details(message)
             if details.email or details.phone:
+                if state.lead.name is None:
+                    state.lead.name = _extract_name(message) or state.lead.name
                 state.lead.email = details.email or state.lead.email
                 state.lead.phone = details.phone or state.lead.phone
                 state.contact_capture_status = "captured"
@@ -333,9 +371,7 @@ class ConversationEngine:
                 reply = content.contact_declined_reply
             else:
                 if state.lead.name is None:
-                    m = _NAME_RE.search(message)
-                    if m:
-                        state.lead.name = " ".join(m.group(1).split())
+                    state.lead.name = _extract_name(message) or state.lead.name
                 reply = content.handoff_message
         elif state.contact_capture_status == "captured":
             reply = content.contact_received_reply
@@ -358,7 +394,7 @@ class ConversationEngine:
         else:
             state.contact_capture_status = "awaiting"
             reply = content.handoff_message
-        r=AgentReply(text=reply, escalated=True, intent="handoff", action="handoff")
+        r=AgentReply(text=reply, escalated=True, intent="handoff", action="handoff", links=self._links_for("contact"))
         await self._record(session_id, message, r)
         return r
 
@@ -410,9 +446,7 @@ class ConversationEngine:
             "human_requested", "call_accepted",
         }:
             if state.lead.name is None:
-                name_match = _NAME_RE.search(message)
-                if name_match:
-                    state.lead.name = " ".join(name_match.group(1).split())
+                state.lead.name = _extract_name(message) or state.lead.name
             details = extract_contact_details(message)
             if details.email or details.phone:
                 state.lead.email = details.email or state.lead.email
@@ -426,7 +460,14 @@ class ConversationEngine:
                 else:
                     reply = self._call_accepted_reply() or content.handoff_message
         await self.store.mark_escalated(session_id)
-        r=AgentReply(text=reply, escalated=True, intent="handoff", action="handoff", guard=reason)
+        r = AgentReply(
+            text=reply,
+            escalated=True,
+            intent="handoff",
+            action="handoff",
+            guard=reason,
+            links=self._links_for("contact"),
+        )
         await self._record(session_id, message, r)
         return r
 
@@ -545,9 +586,7 @@ class ConversationEngine:
         )
         self._capture_qualification(message, folded, state)
         if state.lead.name is None:
-            m = _NAME_RE.search(message)
-            if m:
-                state.lead.name = " ".join(m.group(1).split())
+            state.lead.name = _extract_name(message) or state.lead.name
 
         if self._is_greeting(folded):
             reply = self.profile.content.greeting
@@ -568,6 +607,11 @@ class ConversationEngine:
         outcome = retrieve(self.index, message, extra_forbidden=self.profile.forbidden_topics)
         ranked = retrieve_top_k(self.index, message, RAG_TOP_K, extra_forbidden=self.profile.forbidden_topics)
         ranked = self._with_overview(ranked)
+        links = (
+            self._links_for("catalogue")
+            if self._is_catalogue_question(folded)
+            else self._links_for("passage", ranked[:1])
+        )
         is_unanswered_question = (
             outcome.match is None
             and self._looks_like_question(message, folded)
@@ -589,6 +633,7 @@ class ConversationEngine:
                 text=reply,
                 retrieved_ids=tuple(h.passage.id for h in ranked),
                 doubt_registered=doubt_registered,
+                links=links,
             )
             await self._record(session_id, message, r)
             self._mark_call(r.text, state)
@@ -599,7 +644,12 @@ class ConversationEngine:
         except Exception:
             logger.exception("llm_failed_fallback")
             reply = self._deterministic_reply(message, folded, outcome, wants_call, state)
-            r=AgentReply(text=reply, retrieved_ids=tuple(h.passage.id for h in ranked), guard="llm_fallback")
+            r = AgentReply(
+                text=reply,
+                retrieved_ids=tuple(h.passage.id for h in ranked),
+                guard="llm_fallback",
+                links=links,
+            )
             await self._record(session_id, message, r)
             self._mark_call(r.text, state)
             return r
@@ -611,7 +661,7 @@ class ConversationEngine:
         raw, timeline_stripped = strip_timeline_claims(raw)
         if not raw:
             reply = self._deterministic_reply(message, folded, outcome, wants_call, state)
-            r=AgentReply(text=reply, retrieved_ids=tuple(h.passage.id for h in ranked), guard="llm_empty")
+            r=AgentReply(text=reply, retrieved_ids=tuple(h.passage.id for h in ranked), guard="llm_empty", links=links)
             await self._record(session_id, message, r)
             self._mark_call(r.text, state)
             return r
@@ -645,6 +695,7 @@ class ConversationEngine:
             input_tokens=in_tok,
             output_tokens=out_tok,
             cost_usd=cost,
+            links=links,
         )
         await self._record(session_id, message, r)
         self._mark_call(r.text, state)
@@ -1104,6 +1155,31 @@ class ConversationEngine:
             if passage.id == "kb-escuela":
                 return [RetrievalHit(passage=passage, score=0.0, term_coverage=0.0), *ranked]
         return ranked
+
+    def _links_for(
+        self, kind: str, ranked: list[RetrievalHit] | None = None
+    ) -> tuple[ProfileLink, ...]:
+        """Return the curated deep links relevant to this reply.
+
+        Passage links are matched against the retrieved passage ids; catalogue
+        and contact links are selected by the reply context. Never model output.
+        """
+        ranked_ids = {h.passage.id for h in ranked} if ranked else set()
+        out: list[ProfileLink] = []
+        seen: set[str] = set()
+        for link in self.profile.content.links:
+            if link.when == "passage":
+                keep = bool(link.passage_ids and ranked_ids & set(link.passage_ids))
+            else:
+                keep = link.when == kind
+            if not keep:
+                continue
+            key = f"{link.label}\x00{link.url}"
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(link)
+        return tuple(out[:4])
 
     def _approved_call_reply(self, base: str) -> str:
         base = re.sub(r"\s+", " ", base).strip()

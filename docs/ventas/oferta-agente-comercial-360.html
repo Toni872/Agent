@@ -2,42 +2,46 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Agente Comercial 360 — oferta</title>
+<title>Agente Comercial 360 — Script9</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="canonical" href="https://www.script-9.com/oferta/index.html">
+<link rel="canonical" href="https://www.script-9.com/">
 <style>
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4; margin: 11mm; }
   * { box-sizing: border-box; }
-  body { margin:0; color:#10202b; font:9.5pt/1.35 "Segoe UI", Arial, sans-serif; background:#fff; }
-  .wrap { max-width:960px; margin:0 auto; padding:22px; }
-  header { display:flex; justify-content:space-between; align-items:baseline; border-bottom:3px solid #0f6b7d; padding-bottom:8px; margin-bottom:14px; }
-  .brand { font-weight:700; font-size:15pt; color:#0f6b7d; letter-spacing:.2px; }
-  .tag { font-size:8.5pt; color:#5a7280; }
-  h1 { font-size:25pt; line-height:1.08; margin:0 0 8px; color:#0c2c3a; }
-  .lead { font-size:11pt; margin:0 0 14px; max-width:74ch; }
+  body { margin:0; color:#10202b; font:9.3pt/1.32 "Segoe UI", Arial, sans-serif; background:#fff; }
+  .wrap { max-width:960px; margin:0 auto; padding:18px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; border-bottom:3px solid #0f6b7d; padding-bottom:7px; margin-bottom:12px; }
+  .brand { font-weight:700; font-size:14.5pt; color:#0f6b7d; letter-spacing:.2px; }
+  .tag { font-size:8.2pt; color:#5a7280; text-align:right; }
+  h1 { font-size:23pt; line-height:1.07; margin:0 0 7px; color:#0c2c3a; }
+  .lead { font-size:10.5pt; margin:0 0 11px; max-width:78ch; }
   .lead strong { color:#0f6b7d; }
-  h2 { font-size:11pt; margin:14px 0 6px; color:#0c2c3a; text-transform:uppercase; letter-spacing:.5px; }
-  .steps { display:flex; gap:8px; }
-  .step { flex:1; border:1px solid #d5e3e8; border-radius:6px; padding:8px 10px; background:#f6fafb; }
+  h2 { font-size:10.5pt; margin:12px 0 5px; color:#0c2c3a; text-transform:uppercase; letter-spacing:.5px; }
+  .steps { display:flex; gap:7px; }
+  .step { flex:1; border:1px solid #d5e3e8; border-radius:6px; padding:7px 9px; background:#f6fafb; }
   .step b { color:#0f6b7d; }
-  .cols { display:flex; gap:16px; }
+  .cols { display:flex; gap:14px; }
   .cols > div { flex:1; }
   table { width:100%; border-collapse:collapse; }
-  th, td { text-align:left; padding:5px 6px; border-bottom:1px solid #e1eaee; vertical-align:top; }
-  th { color:#5a7280; font-weight:600; font-size:8.5pt; text-transform:uppercase; letter-spacing:.3px; }
-  .scope { margin-top:10px; padding:8px 10px; border-left:3px solid #0f6b7d; background:#f6fafb; }
-  .cta { margin-top:14px; padding:12px 16px; background:#0c2c3a; color:#fff; border-radius:6px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  th, td { text-align:left; padding:4px 5px; border-bottom:1px solid #e1eaee; vertical-align:top; }
+  th { color:#5a7280; font-weight:600; font-size:8.2pt; text-transform:uppercase; letter-spacing:.3px; }
+  .scope { margin-top:8px; padding:7px 9px; border-left:3px solid #0f6b7d; background:#f6fafb; }
+  .warning { margin-top:8px; padding:7px 9px; border-left:3px solid #b7791f; background:#fffaf0; }
+  .cta { margin-top:12px; padding:11px 14px; background:#0c2c3a; color:#fff; border-radius:6px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
   .cta a { color:#7fe3ef; font-weight:700; text-decoration:none; }
-  .media { margin:10px 0 2px; }
-  .media video, .media img { width:100%; max-height:230px; border-radius:6px; border:1px solid #d5e3e8; background:#0c2c3a; }
+  .media { margin:8px 0 2px; }
+  .media video, .media img { width:100%; max-height:205px; object-fit:cover; border-radius:6px; border:1px solid #d5e3e8; background:#0c2c3a; }
   .poster { display:none; }
-  .hint { font-size:8pt; color:#5a7280; margin-top:4px; }
+  .hint { font-size:7.8pt; color:#5a7280; margin-top:3px; }
+  .fine { font-size:7.6pt; color:#5a7280; margin-top:6px; }
   @media print {
     .wrap { padding:0; }
     video { display:none; }
     .poster { display:block; }
     .cta { break-inside:avoid; }
-    h2 { margin-top:10px; }
+    h2 { margin-top:9px; }
+    .cols { break-inside:avoid; }
+    table { break-inside:avoid; }
   }
 </style>
 </head>
@@ -45,11 +49,11 @@
 <div class="wrap">
   <header>
     <div class="brand">Script9 · Agente Comercial 360</div>
-    <div class="tag">Oferta de diagnóstico — web primero, WhatsApp próximamente</div>
+    <div class="tag">Diagnóstico y piloto · Web primero<br>WhatsApp próximamente</div>
   </header>
 
-  <h1>Deja de perder consultas.<br>Empieza a cerrar citas.</h1>
-  <p class="lead">El agente <strong>capta, cualifica y agenda</strong> cada consulta que llega por tu web, con tu tono y tu CRM. No sustituye a tu equipo: le entrega conversaciones listas para cerrar.</p>
+  <h1>Deja de perder consultas.<br>Empieza a responder con criterio.</h1>
+  <p class="lead">Script9 instala en tu web un comercial digital que responde con <strong>información aprobada</strong>, cualifica la oportunidad y deja el lead con contexto para que tu equipo decida el siguiente paso. No sustituye a tu equipo: le entrega conversaciones mejor preparadas.</p>
 
   <div class="media">
     <video controls playsinline poster="demo/demo-agente-comercial-poster.png">
@@ -57,12 +61,12 @@
       Tu navegador no puede mostrar el vídeo. Abre <code>demo/demo-agente-comercial.mp4</code>.
     </video>
     <img class="poster" src="demo/demo-agente-comercial-poster.png" alt="Captura de la demo del Agente Comercial 360">
-    <div class="hint">Demo real de 40 s con una inmobiliaria de 12 personas y HubSpot. En la versión impresa, abre el vídeo en <a href="https://www.script-9.com/oferta/index.html">www.script-9.com/oferta/index.html</a> o desde la carpeta <code>demo/</code>.</div>
+    <div class="hint">Demo de 40 s del flujo: consulta web, respuesta aprobada, cualificación y derivación humana. La demo completa se muestra en la sesión de diagnóstico.</div>
   </div>
 
   <h2>Camino rápido</h2>
   <div class="steps">
-    <div class="step"><b>1. Mira</b><br>40 segundos de conversación real.</div>
+    <div class="step"><b>1. Mira</b><br>40 segundos de demo del flujo.</div>
     <div class="step"><b>2. Comprueba</b><br>¿Encajas con dos de las tres señales?</div>
     <div class="step"><b>3. Agenda</b><br>15 minutos de diagnóstico sin compromiso.</div>
   </div>
@@ -74,40 +78,47 @@
         <thead><tr><th>Señal</th><th>Lo que suele pasar</th></tr></thead>
         <tbody>
           <tr><td>Recibes consultas por web</td><td>Contestas tarde o siempre lo mismo</td></tr>
-          <tr><td>Ya usas un CRM</td><td>Leads sin cualificar ni asignar</td></tr>
-          <tr><td>Vendes con consultoría</td><td>Nadie agenda la siguiente llamada</td></tr>
+          <tr><td>Hay preguntas repetidas y sensibles</td><td>Riesgo de improvisar precios o condiciones</td></tr>
+          <tr><td>Alguien revisa y cierra</td><td>El agente deriva, no sustituye al comercial</td></tr>
         </tbody>
       </table>
     </div>
     <div>
       <h2>Qué hace</h2>
       <table>
-        <thead><tr><th>Paso</th><th>Resultado</th></tr></thead>
+        <thead><tr><th>Paso</th><th>Resultado observable</th></tr></thead>
         <tbody>
-          <tr><td>Capta</td><td>Responde al instante, sin formularios largos</td></tr>
-          <tr><td>Cualifica</td><td>Aplica tu ICP: presupuesto, urgencia y decisión</td></tr>
-          <tr><td>Agenda</td><td>Cita en tu calendario y oportunidad en tu CRM</td></tr>
+          <tr><td>Responde</td><td>Contesta con información aprobada del negocio</td></tr>
+          <tr><td>Cualifica</td><td>Entiende necesidad, presupuesto, plazo y decisor</td></tr>
+          <tr><td>Deriva</td><td>Deja el lead con contexto en una bandeja humana</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
-  <h2>Inversión — hipótesis a validar con pilotos</h2>
+  <h2>Piloto de 30 días</h2>
+  <div class="scope"><b>Incluye:</b> 1 perfil, 1 canal web, hasta 50 pasajes de KB, hasta 3 iteraciones, guards estándar, bandeja manual, exportación CSV y reporte semanal. Se prueba con datos sintéticos y pilot gate en verde antes de datos reales.</div>
+
+  <h2>Inversión — hipótesis a validar</h2>
   <table>
     <thead><tr><th>Concepto</th><th>Rango</th><th>Nota</th></tr></thead>
     <tbody>
-      <tr><td>Implantación</td><td>3.500–7.500 €</td><td>Configuración sobre tu stack real</td></tr>
-      <tr><td>Suscripción</td><td>500–1.500 €/mes</td><td>Según volumen y canales</td></tr>
+      <tr><td>Piloto 30 días</td><td>1.000–1.500 € + 200–300 €/mes</td><td>Validación con alcance fijo</td></tr>
+      <tr><td>Implantación completa</td><td>3.500–7.500 €</td><td>Configuración sobre tu stack real</td></tr>
+      <tr><td>Suscripción completa</td><td>500–1.500 €/mes</td><td>Según volumen y canales</td></tr>
       <tr><td>Variable</td><td>20–60 € por reunión cualificada</td><td>Solo con atribución fiable</td></tr>
     </tbody>
   </table>
+  <div class="fine">No es una tarifa cerrada. El alcance y la inversión final se confirman tras el diagnóstico y antes de empezar.</div>
 
-  <div class="scope"><b>Alcance de hoy:</b> captación, cualificación y booking por web; traspaso a humano; métricas. <b>Próximamente:</b> WhatsApp Cloud API. <b>Fuera de alcance:</b> prometer cierres o inventar datos.</div>
+  <div class="warning"><b>Alcance de hoy:</b> captación, cualificación y derivación por web; bandeja manual; métricas. <b>No incluido:</b> WhatsApp, escritura automática en CRM, agenda automática, multicanal ni publicación con datos reales sin seguridad, privacidad y retención validadas. <b>No se promete:</b> cierres, revenue, automatización de extremo a extremo ni plazos fijos.</div>
 
   <div class="cta">
-    <div><b>Siguiente paso:</b> 15 min para ver dónde se pierden tus consultas y salir con una estimación ajustada.</div>
+    <div><b>Siguiente paso:</b> 15 min para ver dónde se pierden tus consultas y salir con una estimación ajustada a tu volumen.</div>
     <div><a href="https://cal.com/reunion-script9/chat-rapido">cal.com/reunion-script9/chat-rapido →</a></div>
   </div>
+
+  <div class="fine">Script9 · www.script-9.com · Documento comercial. La inversión es una hipótesis sujeta a diagnóstico.</div>
 </div>
 </body>
 </html>
